@@ -1,7 +1,7 @@
 {
-  "versionCode": 22,
-  "versionName": "1.21",
+  "versionCode": 23,
+  "versionName": "1.22",
   "apk": "encanpo.apk",
-  "sha256": "8199435af70f1c260120ba0211093c6edb6cdd951b5cfe6cb1726e1968815af3",
+  "sha256": "242bfd6453eec1df3a8e92998310a18bf28c9b63be1b810e3cb3d8339e58d6a7",
   "notlar": "Araçlarım: bakım, masraf, arıza, belge; OBD2 testi (ELM327 WiFi ağ arama, Bluetooth, BLE)."
 }
