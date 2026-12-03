@@ -1,7 +1,7 @@
 {
-  "versionCode": 14,
-  "versionName": "1.13",
+  "versionCode": 21,
+  "versionName": "1.20",
   "apk": "encanpo.apk",
-  "sha256": "3a3b4028334ac1a4ec8f84be212e6efabc6d43512db6157d8e90b9aeb6fd24fb",
-  "notlar": "Ayarlar > Portal: ana sayfa giriş şifresi telefondan değiştirilir. Bildirimler: Telegram satırında envanter fiyat alarmı."
+  "sha256": "53250e3ecac1775b701a8fabb51f5cba2482e9c582674147c2bb22b37f30e851",
+  "notlar": "Araçlarım: bakım, masraf, arıza, belge; OBD2 testi (ELM327 WiFi ağ arama, Bluetooth, BLE)."
 }
