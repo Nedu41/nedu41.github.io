@@ -1,9 +1,9 @@
 {
- "kod": 20,
- "surum": "0.10.3",
- "tarih": "2026-12-02",
- "notlar": "Donma ve yavaşlama kökünden giderildi: alınan doz düğmesindeki sürekli “nefes alan” ışık efekti, uygulama boştayken bile ekranı saniyede ~24 kez yeniden çizdiriyordu (telefonda ölçüldü: 10 sn’de 244 kare, %99’u gecikmeli). Işık artık sabit yanar; boşta ekran hiç yeniden çizilmez. Önceki geçici önlem (özeti 2 sn erteleme) kaldırıldı.",
+ "kod": 22,
+ "surum": "0.10.5",
+ "tarih": "2026-12-04",
+ "notlar": "Ekran açık kalır: Rapor sekmesinde ve “Doktora göster” ekranında telefon kararmaz, doktor okurken kilitlenmez. Üst çubuktaki telefon simgesiyle her sayfada elle açılıp kapanır.",
  "dosya": "saglikdu.bin",
- "sha256": "8cfafdc7180a5fba94c2c4831e33f6a7e2bf5804c01bed50bd242993ff624f8f",
- "boyut": 24086669
+ "sha256": "585425bf15322c80e9469d426ef98ecb54883f3b778b087f7a4761ac25ac53f8",
+ "boyut": 24095093
 }
