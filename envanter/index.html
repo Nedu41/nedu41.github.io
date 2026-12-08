@@ -71,7 +71,7 @@ a.bag{color:#9ec3f5}
 </style></head><body><main>
 <div class="ust">
   <h1>Envanter</h1>
-  <div class="meta" style="text-align:right"><span class="led" id="led"></span> <span id="durum">--</span><br>v1.0</div>
+  <div class="meta" style="text-align:right"><span class="led" id="led"></span> <span id="durum">--</span><br>v1.1</div>
 </div>
 
 <div class="card" id="tok-kart" style="display:none">
@@ -110,6 +110,11 @@ a.bag{color:#9ec3f5}
 </details>
 
 <details class="card">
+  <summary>Kullanılanlar</summary>
+  <div class="liste" id="kullanilan"></div>
+</details>
+
+<details class="card">
   <summary>Ayarlar</summary>
   <div class="not" style="margin-top:10px">Tam program (ekleme, düzenleme, fatura) PC'de çalışır; yalnız evde ve PC açıkken açılır.</div>
   <div class="tok"><input id="pc-ip" placeholder="PC IP"><button class="btn" type="button" onclick="ipKaydet()">Kaydet</button></div>
@@ -123,6 +128,7 @@ a.bag{color:#9ec3f5}
   Veri, PC'deki Akıllı Envanter programının her değişiklikte özel GitHub deposuna gönderdiği özetten okunur; PC kapalıyken de görünür. Robot da aynı özeti okur. İnternet yoksa son okunan veri gösterilir.<br>
   Azalan: adedi, programda girilen minimum adede eşit ya da altında olan parça.<br><br>
   <b>Sürüm geçmişi</b><br>
+  v1.1 (2026-12-08): Kullanılanlar: projelerde kullanılan parçalar, proje proje (düzenleme PC'de).<br>
   v1.0 (2026-11-17): ayrı sayfa; özet, arama, azalanlar, kutulara göre liste, PC programına bağlantı.
   </div>
 </details>
@@ -170,6 +176,22 @@ function goster(d){
     det.appendChild(s);
     det.addEventListener('toggle',()=>{if(det.open&&det.children.length===1)gr[k].forEach(x=>det.appendChild(satirYap(x)));});
     kl.appendChild(det);
+  });
+  const ku=d.kullanilanlar||[],pr={};ku.forEach(x=>{const k=x.j||'Projesiz';(pr[k]=pr[k]||[]).push(x);});
+  const kk=$('#kullanilan');kk.innerHTML='';
+  if(!ku.length){const e=document.createElement('div');e.className='not';e.textContent='Kayıt yok.';kk.appendChild(e);}
+  Object.keys(pr).sort((a,b)=>a==='Projesiz'?1:b==='Projesiz'?-1:a.localeCompare(b,'tr')).forEach(k=>{
+    const det=document.createElement('details');det.className='kutu';
+    const s=document.createElement('summary');s.textContent=k+' ';
+    const m=document.createElement('span');m.className='meta';m.textContent=pr[k].length+' kalem';s.appendChild(m);
+    det.appendChild(s);
+    det.addEventListener('toggle',()=>{if(det.open&&det.children.length===1)pr[k].forEach(x=>{
+      const r=document.createElement('div');r.className='p';
+      const a=document.createElement('span');a.className='ad';a.textContent='#'+x.n+' '+x.p;
+      const n=document.createElement('span');n.className='ad-n';n.textContent=x.a+' adet';
+      const t=document.createElement('span');t.className='kt';t.textContent=x.d||'';
+      r.append(a,n,t);det.appendChild(r);});});
+    kk.appendChild(det);
   });
   ara();
 }
