@@ -57,6 +57,7 @@ details.card>summary::-webkit-details-marker{display:none}
 .p .ad{flex:1;min-width:0;overflow-wrap:anywhere}
 .p .ad-n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .p .ad-n.az{color:#ff8a8a}
+.p .ad-n.iyi{color:#7ee2a0}
 .p .kt{color:var(--muted);white-space:nowrap;font-size:13px}
 .kutu{margin:4px 0;border-bottom:1px solid #22262c}
 .kutu>summary{cursor:pointer;padding:8px 0;font-size:14px;color:#cfd3da}
@@ -71,7 +72,7 @@ a.bag{color:#9ec3f5}
 </style></head><body><main>
 <div class="ust">
   <h1>Envanter</h1>
-  <div class="meta" style="text-align:right"><span class="led" id="led"></span> <span id="durum">--</span><br>v1.1</div>
+  <div class="meta" style="text-align:right"><span class="led" id="led"></span> <span id="durum">--</span><br>v1.3</div>
 </div>
 
 <div class="card" id="tok-kart" style="display:none">
@@ -105,6 +106,16 @@ a.bag{color:#9ec3f5}
 </div>
 
 <details class="card">
+  <summary>Alınacaklar <span class="meta" id="al-say"></span></summary>
+  <div class="liste" id="alinacak"></div>
+</details>
+
+<details class="card">
+  <summary>Fiyat karşılaştırma</summary>
+  <div class="liste" id="fiyat"></div>
+</details>
+
+<details class="card">
   <summary>Kutulara göre</summary>
   <div class="liste" id="kutular"></div>
 </details>
@@ -128,6 +139,8 @@ a.bag{color:#9ec3f5}
   Veri, PC'deki Akıllı Envanter programının her değişiklikte özel GitHub deposuna gönderdiği özetten okunur; PC kapalıyken de görünür. Robot da aynı özeti okur. İnternet yoksa son okunan veri gösterilir.<br>
   Azalan: adedi, programda girilen minimum adede eşit ya da altında olan parça.<br><br>
   <b>Sürüm geçmişi</b><br>
+  v1.3 (2026-12-08): Fiyat karşılaştırma: son 10 karşılaştırma (mağaza, fiyat, link, en ucuz plan) ve fiyat alarmları. Yeni karşılaştırma PC'de yapılır.<br>
+  v1.2 (2026-12-08): Alınacaklar listesi (açık olanlar).<br>
   v1.1 (2026-12-08): Kullanılanlar: projelerde kullanılan parçalar, proje proje (düzenleme PC'de).<br>
   v1.0 (2026-11-17): ayrı sayfa; özet, arama, azalanlar, kutulara göre liste, PC programına bağlantı.
   </div>
@@ -177,6 +190,23 @@ function goster(d){
     det.addEventListener('toggle',()=>{if(det.open&&det.children.length===1)gr[k].forEach(x=>det.appendChild(satirYap(x)));});
     kl.appendChild(det);
   });
+  const al2=d.alinacaklar||[],ak=$('#alinacak');ak.innerHTML='';
+  yaz('#al-say',al2.length?al2.length+' kalem':'');
+  if(!al2.length){const e=document.createElement('div');e.className='not';e.textContent='Kayıt yok.';ak.appendChild(e);}
+  al2.forEach(x=>{
+    const r=document.createElement('div');r.className='p';
+    const a=document.createElement('span');a.className='ad';
+    const b=document.createElement('b');b.textContent=x.p;a.appendChild(b);
+    if(x.o){const u=document.createElement('span');u.className='uyari';u.textContent=' Acil';a.appendChild(u);}
+    const alt=[x.j,x.r,x.m?'Muadil: '+x.m:'',x.s==='siparis_verildi'?'Sipariş verildi':''].filter(Boolean).join(' · ');
+    if(alt){const e=document.createElement('div');e.className='not';e.textContent=alt;a.appendChild(e);}
+    const n=document.createElement('span');n.className='ad-n';n.textContent=x.a+' adet';
+    const k=document.createElement('span');k.className='kt';
+    if(/^https?:\/\//.test(x.l)){const l=document.createElement('a');l.className='bag';l.href=x.l;l.target='_blank';l.rel='noopener';l.textContent=x.t||'Link';k.appendChild(l);}
+    else k.textContent=x.t||'';
+    r.append(a,n,k);ak.appendChild(r);
+  });
+  fiyatCiz(d.fiyat||{});
   const ku=d.kullanilanlar||[],pr={};ku.forEach(x=>{const k=x.j||'Projesiz';(pr[k]=pr[k]||[]).push(x);});
   const kk=$('#kullanilan');kk.innerHTML='';
   if(!ku.length){const e=document.createElement('div');e.className='not';e.textContent='Kayıt yok.';kk.appendChild(e);}
@@ -194,6 +224,34 @@ function goster(d){
     kk.appendChild(det);
   });
   ara();
+}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+function bag(txt,url){if(!/^https?:\/\//.test(url||''))return el('span','',txt);const a=el('a','bag',txt);a.href=url;a.target='_blank';a.rel='noopener';return a;}
+const tl=v=>v==null?'-':Number(v).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
+function fiyatCiz(f){
+  const k=$('#fiyat');k.innerHTML='';
+  const al=f.alarmlar||[],sq=f.sorgular||[];
+  if(!al.length&&!sq.length){k.appendChild(el('div','not','Kayıt yok. Karşılaştırma PC programında yapılır.'));return;}
+  if(al.length){
+    const det=el('details','kutu');const s=el('summary','','Fiyat alarmları ');s.appendChild(el('span','meta',al.length+' parça'));det.appendChild(s);
+    al.forEach(x=>{const r=el('div','p');const a=el('span','ad');a.appendChild(el('b','',x.p));
+      a.appendChild(el('div','not',(x.h?'Hedef '+tl(x.h)+' · ':'')+(x.t?'kontrol '+x.t:'')));
+      const n=el('span','ad-n'+(x.h&&x.f!=null&&x.f<=x.h?' iyi':''),x.f==null?'bulunamadı':tl(x.f));
+      const m=el('span','kt');m.appendChild(bag(x.s||'',x.l));r.append(a,n,m);det.appendChild(r);});
+    k.appendChild(det);
+  }
+  sq.forEach(q=>{
+    const det=el('details','kutu');const s=el('summary','',q.t+' · '+q.k.length+' kalem ');
+    s.appendChild(el('span','meta',q.e?tl(q.e):''));det.appendChild(s);
+    det.addEventListener('toggle',()=>{if(!det.open||det.children.length>1)return;
+      q.k.forEach(x=>{const r=el('div','p');const a=el('span','ad');a.appendChild(el('b','',x.p+(x.a>1?' ×'+x.a:'')));
+        if(!x.o.length)a.appendChild(el('div','not uyari','Bulunamadı'));
+        x.o.forEach(o=>{const d=el('div','not');d.appendChild(bag(o[0],o[2]));d.appendChild(document.createTextNode(' '+tl(o[1])+(o[3]==='yakin'?' · benzer':'')));a.appendChild(d);});
+        r.appendChild(a);det.appendChild(r);});
+      if(q.m&&q.m.length){const d=el('div','not');d.textContent='En ucuz: '+q.m.map(m=>m[0]+' '+tl(m[1])).join(' + ')+' = '+tl(q.e)+(q.x&&q.x.length?' · eksik: '+q.x.join(', '):'');det.appendChild(d);}
+    });
+    k.appendChild(det);
+  });
 }
 function ara(){
   const q=kucuk($('#ara').value.trim()),k=$('#sonuc');k.innerHTML='';
