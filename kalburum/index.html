@@ -1878,7 +1878,7 @@ function api(p){
 // hotspotu) dogrudan telefona: http://<ag gecidi>:8090. Canli: MJPEG, jeton 5 dk; uzakta Tailscale adresi.
 // Surekli: 5 sn'de bir, en cok 3 dk, yalniz sayfa gorunurken (setInterval yok, zincir setTimeout).
 const KAMERA_TS='100.77.210.19';
-let _kamSec='arka',_kamGw='',_kamSurekliBitis=0,_kamZm=null,_kamBekleyen={},_kamUrl=null,_kamCanliZm=null;
+let _kamSec='arka',_kamGw='',_kamSurekliBitis=0,_kamZm=null,_kamBekleyen={},_kamUrl=null,_kamCanliZm=null,_kamMq=null,_kamWifi=false;
 function kamDurum(t){const e=$('#kam-durum');if(e)e.textContent=t;}
 function kamAnahtar(){
   let k=lsAl('kontrolAnahtari');
@@ -1886,7 +1886,31 @@ function kamAnahtar(){
   return hmacHex(k,'kamera');
 }
 function kamSec(k){ _kamSec=k; ['arka','on'].forEach(x=>{const b=$('#kam-'+x); if(b) b.classList.toggle('btn-on',x===k);}); }
-function kamAdres(){ return 'http://'+(uzakMod?KAMERA_TS:(_kamGw||KAMERA_TS))+':8090'; }
+// Foto her modda buluttan: yerel modda da (evde Kalburum ile telefon ayni WiFi'da olabilir, ag gecidi modem)
+// kamera icin ayri MQTT baglantisi (Uzak ile ayni giris bilgisi). Telefon WiFi'daysa (kotasiz) sure siniri yok.
+function kamMq(){
+  if(uzakMod) return Promise.resolve(_mq&&_mq.connected?_mq:null);
+  if(_kamMq&&_kamMq.connected) return Promise.resolve(_kamMq);
+  let u=lsAl('uzakKullanici'),p=lsAl('uzakSifre');
+  if(!u||!p){ u=prompt('Uzak bağlantı - MQTT kullanıcı adı',u||''); if(!u) return Promise.resolve(null); p=prompt('Uzak bağlantı - MQTT şifresi'); if(!p) return Promise.resolve(null); lsYaz('uzakKullanici',u); lsYaz('uzakSifre',p); }
+  return mqttYukle().then(()=>new Promise(ok=>{
+    if(!_kamMq){
+      _kamMq=mqtt.connect(UZAK_URL,{username:u,password:p,clientId:'webk-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:10000});
+      _kamMq.on('message',(t,m)=>{ if(t.startsWith('kalburum/kamera/foto/')) kamFotoGeldi(t.slice(21),m.toString()); });
+      _kamMq.on('error',e=>{ if(/auth|Not authorized|Bad user/i.test(String(e&&e.message||e))) lsYaz('uzakSifre',''); });
+    }
+    if(_kamMq.connected) return ok(_kamMq);
+    const zm=setTimeout(()=>ok(null),12000);
+    _kamMq.once('connect',()=>{ clearTimeout(zm); ok(_kamMq); });
+  })).catch(()=>null);
+}
+// Canli: bahce hotspotunda telefon = Kalburum'un ag gecidi; degilse (evde, uzakta) Tailscale adresi
+function kamAdres(){
+  const ts='http://'+KAMERA_TS+':8090';
+  if(uzakMod||!_kamGw) return Promise.resolve(ts);
+  const gw='http://'+_kamGw+':8090', ac=new AbortController(), zm=setTimeout(()=>ac.abort(),1500);
+  return fetch(gw+'/kim',{signal:ac.signal}).then(r=>r.json()).then(d=>{ clearTimeout(zm); if(d&&d.device==='kamera'){ _kamWifi=!!d.wifi; return gw; } return ts; }).catch(()=>{ clearTimeout(zm); return ts; });
+}
 function kamGoster(src){ const i=$('#kam-img'); if(!i) return; if(_kamUrl&&_kamUrl!==src){URL.revokeObjectURL(_kamUrl);_kamUrl=null;} i.style.display='block'; i.src=src; }
 function _hmacB(kb,mb){
   const ip=new Uint8Array(64+mb.length),op=new Uint8Array(96);
@@ -1905,30 +1929,28 @@ function kamCoz(kk,d){
 }
 function kamFoto(){
   const kk=kamAnahtar(); if(!kk) return;
+  kamDurum('Bağlanıyor…');
+  kamMq().then(mq=>{
+  if(!mq){ kamDurum('Bulut bağlantısı yok · olası: bu cihazda internet yok, MQTT girişi yapılmadı'); kamSurekliDur(); return; }
   const ts=Math.floor(Date.now()/1000);
-  if(!uzakMod){
-    const i=$('#kam-img'); if(i) i.onerror=()=>kamDurum('Kamera telefonu bulunamadı · olası: Kalburum KalPot hotspotunda değil, telefonda kamera modu kapalı');
-    if(i) i.onload=()=>kamDurum('Foto '+new Date().toLocaleTimeString('tr-TR'));
-    kamGoster(kamAdres()+'/foto?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'foto|'+_kamSec+'|'+ts));
-    kamDurum('Çekiliyor…'); kamSurekliDevam(); return;
-  }
-  if(!_mq||!_mq.connected){kamDurum('Uzak bağlantı yok');return;}
   const id=Math.random().toString(16).slice(2,10)+(Date.now()%16777216).toString(16);
   const konu='kalburum/kamera/foto/'+id;
-  _mq.subscribe(konu);
-  _kamBekleyen[id]={kk,zm:setTimeout(()=>{ delete _kamBekleyen[id]; _mq&&_mq.unsubscribe(konu); kamDurum('Kamera cevap vermedi · olası: bahçe telefonu kapalı ya da interneti yok, kamera modu kapalı'); kamSurekliDur(); },25000)};
-  _mq.publish('kalburum/kamera/istek',JSON.stringify({id,kam:_kamSec,ts,sig:hmacHex(kk,id+'|'+_kamSec+'|'+ts)}));
+  mq.subscribe(konu);
+  _kamBekleyen[id]={kk,mq,zm:setTimeout(()=>{ delete _kamBekleyen[id]; mq.unsubscribe(konu); kamDurum('Kamera cevap vermedi · olası: bahçe telefonu kapalı ya da interneti yok, kamera modu kapalı'); kamSurekliDur(); },25000)};
+  mq.publish('kalburum/kamera/istek',JSON.stringify({id,kam:_kamSec,ts,sig:hmacHex(kk,id+'|'+_kamSec+'|'+ts)}));
   kamDurum('Çekiliyor…');
+  });
 }
 function kamFotoGeldi(id,s){
   const b=_kamBekleyen[id]; if(!b) return; delete _kamBekleyen[id]; clearTimeout(b.zm);
-  if(_mq) _mq.unsubscribe('kalburum/kamera/foto/'+id);
+  b.mq.unsubscribe('kalburum/kamera/foto/'+id);
   let d=null; try{d=JSON.parse(s);}catch(e){}
+  if(d&&d.wifi!==undefined) _kamWifi=!!d.wifi;
   if(!d||!d.ok){ kamDurum('Kamera: '+((d&&d.mesaj)||'hata')); kamSurekliDur(); return; }
   const pt=kamCoz(b.kk,d);
   if(!pt){ kamDurum('Foto doğrulanamadı (anahtar?)'); kamSurekliDur(); return; }
   _kamUrl=URL.createObjectURL(new Blob([pt],{type:'image/jpeg'})); kamGoster(_kamUrl);
-  kamDurum('Foto '+new Date().toLocaleTimeString('tr-TR')+' · '+Math.round(pt.length/1024)+' KB');
+  kamDurum('Foto '+new Date().toLocaleTimeString('tr-TR')+' · '+Math.round(pt.length/1024)+' KB'+(_kamWifi?' · WiFi':' · mobil veri'));
   kamSurekliDevam();
 }
 function kamSurekli(){
@@ -1937,25 +1959,29 @@ function kamSurekli(){
 }
 function kamSurekliDevam(){
   if(!_kamSurekliBitis) return;
-  if(Date.now()>_kamSurekliBitis||document.visibilityState!=='visible'){ kamSurekliDur(); return; }
+  if((!_kamWifi&&Date.now()>_kamSurekliBitis)||document.visibilityState!=='visible'){ kamSurekliDur(); return; }
   _kamZm=setTimeout(kamFoto,5000);
 }
 function kamSurekliDur(){ _kamSurekliBitis=0; if(_kamZm){clearTimeout(_kamZm);_kamZm=null;} const b=$('#kam-surekli'); if(b) b.classList.remove('btn-on'); }
 function kamCanli(){
-  if(_kamCanliZm){ kamCanliDur(); return; }
+  if(_kamCanliZm!==null){ kamCanliDur(); return; }
   const kk=kamAnahtar(); if(!kk) return;
   kamSurekliDur();
+  kamDurum('Canlı bağlanıyor…'); $('#kam-canli').classList.add('btn-on');
+  _kamCanliZm=-1;
+  kamAdres().then(adr=>{
+  if(_kamCanliZm!==-1) return;  // bu arada durduruldu
   const ts=Math.floor(Date.now()/1000);
-  const url=kamAdres()+'/canli?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'canli|'+_kamSec+'|'+ts);
+  const url=adr+'/canli?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'canli|'+_kamSec+'|'+ts);
   const i=$('#kam-img');
   i.onload=()=>kamDurum('Canlı · '+(_kamSec==='on'?'ön':'arka')+' kamera');
-  i.onerror=()=>{ kamCanliDur(); const e=$('#kam-durum'); if(e) e.innerHTML='Canlı açılamadı · olası: bu cihazda Tailscale kapalı, bahçe telefonu kapalı · <a href="'+url+'" target="_blank" style="color:#00bcd4">Yeni pencerede aç</a>'; };
-  kamGoster(url); kamDurum('Canlı bağlanıyor…');
-  $('#kam-canli').classList.add('btn-on');
-  _kamCanliZm=setTimeout(kamCanliDur,300000);  // en cok 5 dk
+  i.onerror=()=>{ kamCanliDur(); const e=$('#kam-durum'); if(e) e.innerHTML='Canlı açılamadı · olası: bu cihazda ya da bahçe telefonunda Tailscale kapalı, bahçe telefonu kapalı · <a href="'+url+'" target="_blank" style="color:#00bcd4">Yeni pencerede aç</a>'; };
+  kamGoster(url);
+  _kamCanliZm=_kamWifi?0:setTimeout(kamCanliDur,300000);  // mobil veride en cok 5 dk, WiFi'da sinirsiz
+  });
 }
 function kamCanliDur(){
-  if(_kamCanliZm){clearTimeout(_kamCanliZm);_kamCanliZm=null;}
+  if(_kamCanliZm>0) clearTimeout(_kamCanliZm); _kamCanliZm=null;
   const i=$('#kam-img'); if(i&&i.src.indexOf('/canli?')>0){ i.onerror=null; i.onload=null; i.removeAttribute('src'); i.style.display='none'; kamDurum(''); }
   const b=$('#kam-canli'); if(b) b.classList.remove('btn-on');
 }
