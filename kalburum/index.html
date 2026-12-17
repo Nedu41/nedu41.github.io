@@ -1819,11 +1819,14 @@ function hmacHex(key,msg){
 }
 const UZAK_YOLLAR={'/api/lamba':0,'/api/acil-lamba':0,'/api/konteyner/lamba':0,'/api/moisture':0,'/api/moisture/auto':0,
   '/api/bahce_kapi':1,'/api/alarm':1,'/api/alarm/mod':1,'/api/alarm/mute':1,'/api/alarm/onayla':1,'/api/alarm/onayla_lamba':1,
-  '/api/konteyner/alarm':1,'/api/panic':1,'/api/restart':0,'/api/sudepo/restart':0,'/api/ota/uzak':0};  // restart: restartSistem() zaten onay soruyor
+  '/api/konteyner/alarm':1,'/api/panic':1,'/api/restart':0,'/api/sudepo/restart':0,'/api/ota/uzak':0,
+  '/api/ayarlar/fabrika':1,'/api/ayarlar/geri_yukle_cihaz':1,'/api/kayit/geri_yukle':1,'/api/wifi':1,'/api/wifi/gecmis_bagla':1,
+  '/api/wifi/gecmis_sil':1,'/api/sudepo/ota/baslat':1,'/api/konteyner/sensor_aktif':1};
+// Listede olmayan /api yollari da uzaktan gider (ayarlar, okumalar); 1 = ayrica onay sorulur  // restart: restartSistem() zaten onay soruyor
 let _uzakBekleyen={};
 function uzakKomut(p){
   const yol=p.split('?')[0];
-  if(!(yol in UZAK_YOLLAR)) return Promise.resolve({basarili:false,mesaj:'Bu işlem uzaktan yapılamaz'});
+  if(yol.indexOf('/api/')!==0) return Promise.resolve({basarili:false,mesaj:'Bu işlem uzaktan yapılamaz'});
   if(!_mq||!_mq.connected) return Promise.resolve({basarili:false,mesaj:'Uzak bağlantı yok'});
   if(UZAK_YOLLAR[yol] && !confirm('Uzaktan KRİTİK komut:\n'+p.replace('/api/','')+'\n\nGönderilsin mi?')) return Promise.resolve({basarili:false,mesaj:'İptal edildi'});
   let k=lsAl('kontrolAnahtari');
@@ -1837,6 +1840,17 @@ function uzakKomut(p){
     _mq.publish('kalburum/komut',JSON.stringify({id,p,ts,sig}));
   });
 }
+// Uzak modda sayfanin dogrudan fetch('/api/...') cagrilari da (ayar sekmeleri) imzali uzak kanaldan gider
+(function(){
+  const f=window.fetch.bind(window);
+  window.fetch=function(u,o){
+    if(uzakMod&&typeof u==='string'&&u.indexOf('/api/')===0){
+      if(o&&o.method&&o.method!=='GET') return Promise.resolve(new Response(JSON.stringify({basarili:false,mesaj:'Bu işlem uzaktan yapılamaz'}),{status:200,headers:{'Content-Type':'application/json'}}));
+      return uzakKomut(u).then(d=>new Response(JSON.stringify(d),{status:200,headers:{'Content-Type':'application/json'}}));
+    }
+    return f(u,o);
+  };
+})();
 function api(p){
   if(uzakMod) return uzakKomut(p);
   return fetch(p)
