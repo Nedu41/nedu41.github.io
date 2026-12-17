@@ -18,6 +18,7 @@ body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;background-color
 .header h1{font-size:20px}
 .header .meta{font-size:12px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+@media(max-width:600px){.grid>[style*="span 2"]{grid-column:1/-1!important}.kontrol-btns{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .card{background:var(--card);border:2.5px solid var(--border-strong);border-radius:12px;padding:16px;box-shadow:var(--shadow)}
 .card h3,.card summary{font-size:15px;font-weight:700;color:var(--text);margin-bottom:8px;letter-spacing:.2px}
 .card summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px}
@@ -139,12 +140,10 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
 .bahce-sim .kanat.hata{background:var(--danger)}
 /* Veri bayat: konum korunur ama belirsizlik gorsel olarak belli edilir. */
 .bahce-sim .kanat.bayat{opacity:.35}
-@keyframes bahceKanatNabiz{0%,100%{filter:brightness(1)}50%{filter:brightness(1.5)}}
 .sysdot{width:15px;height:15px;border-radius:50%;display:inline-block}
 .sysdot.normal{background:var(--accent);box-shadow:0 0 7px var(--accent)}
 .sysdot.kritik{background:var(--warn);box-shadow:0 0 7px var(--warn)}
 .sysdot.tehlike{background:var(--danger);box-shadow:0 0 9px var(--danger)}
-@keyframes softblink{0%,100%{opacity:1}50%{opacity:.3}}
 .led{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--border);vertical-align:middle;margin-right:3px;transition:background .15s,box-shadow .15s}
 .led.on{background:var(--danger);box-shadow:0 0 6px var(--danger)}
 .led.ok{background:var(--accent);box-shadow:0 0 6px var(--accent)}
@@ -164,7 +163,6 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
    2026-08-27) - tum kartlar/projelerde tutarli kullanilacak genel sinif. */
 .tikla{cursor:pointer;transition:opacity .15s}
 .tikla:hover{opacity:.72}
-@keyframes pulse{0%{opacity:1}50%{opacity:.5}100%{opacity:1}}
 /* Etiket:deger listeleri (Sudepo/ESP8266'daki .info p ile AYNI desen, tum
    projelerde tutarli olsun diye buraya da eklendi - kullanici talebi,
    2026-08-27). Etiket sabit genislikte, deger hemen yaninda sabit hizada
@@ -247,7 +245,7 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
           <span>Kapı 1: <b id="db-bahce-durum1" style="color:var(--text)">-</b></span>
           <span>Kapı 2: <b id="db-bahce-durum2" style="color:var(--text)">-</b></span>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px">
+        <div class="kontrol-btns" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px">
           <button class="btn ton-mavi" style="min-width:0" id="db-bahce-toggle-btn" onclick="bahceKapiToggle()">Kapı Aç</button>
           <button class="btn" style="min-width:0" id="db-konteyner-lamba-btn" onclick="toggleKonteynerLamba()">Veranda Lamba</button>
           <button class="btn" style="min-width:0" id="db-kontrol-lamba-btn" onclick="toggleLamba()">Depo Lamba</button>
@@ -420,10 +418,15 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
       <p style="font-size:12px;color:var(--muted)">Bahcede internet olmadigindan, ESP8266'nin "URL'den Guncelle" kutusuna GitHub yerine buradaki adresi yaz - ikisi ayni WiFi agindayken calisir. ESP8266'nin web arayuzu artik firmware'in icine gomulu oldugu icin tek dosya (esp8266.bin) yeterli.</p>
       <div style="margin-bottom:8px;font-size:13px;color:var(--muted)" id="fw-durum-kutu">Yukleniyor...</div>
       <div class="row">
-        <input type="file" id="fwDosya" accept=".bin">
+        <input type="file" id="fwDosya" accept=".bin,.gz">
         <button class="btn btn-primary" onclick="firmwareYukle()">Yukle</button>
       </div>
       <div id="fw-sonuc" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-primary" onclick="sudepoOtaBaslat()">RS485 ile Sudepo'ya Yukle</button>
+        <button class="btn btn-warn" onclick="sudepoOtaIptal()">Iptal</button>
+      </div>
+      <div id="sota-durum" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
     </details>
 
     <details class="card">
@@ -881,10 +884,28 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
       </ol>
     </details>
     <details class="card">
+      <summary>Bağlantı şeması</summary>
+      <div style="font-size:13px;line-height:1.5;margin:8px 0">
+        <a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SuDepoSis_baglanti_semalari.pdf" target="_blank" rel="noopener"><b>Tüm şemalar (PDF)</b></a>
+        <ul style="padding-left:18px;margin:6px 0"><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-01.pdf" target="_blank" rel="noopener">SD-01</a> Güç dağıtımı</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-02.pdf" target="_blank" rel="noopener">SD-02</a> Kalburum haberleşme, gerilim ölçümü</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-03.pdf" target="_blank" rel="noopener">SD-03</a> Kalburum saha sensörleri</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-04.pdf" target="_blank" rel="noopener">SD-04</a> Kalburum sensör pinleri</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-05.pdf" target="_blank" rel="noopener">SD-05</a> Kalburum girişler, çıkışlar</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-06.pdf" target="_blank" rel="noopener">SD-06</a> Çıkış modülleri, yükler</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-07.pdf" target="_blank" rel="noopener">SD-07</a> Pertinax CN1-CN6</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-08.pdf" target="_blank" rel="noopener">SD-08</a> SCART soket</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-09.pdf" target="_blank" rel="noopener">SD-09</a> SCART klemens kartı</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-10.pdf" target="_blank" rel="noopener">SD-10</a> Sudepo ESP8266</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-11.pdf" target="_blank" rel="noopener">SD-11</a> Sudepo Nano</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-12.pdf" target="_blank" rel="noopener">SD-12</a> Sudepo sensör pinleri</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-13.pdf" target="_blank" rel="noopener">SD-13</a> Bahçe kapısı sinyalleri</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-14.pdf" target="_blank" rel="noopener">SD-14</a> Kapı1 motoru, kilit</li><li><a href="https://github.com/Nedu41/SuDepoSis_v2/blob/main/docs/semalar/SD-15.pdf" target="_blank" rel="noopener">SD-15</a> Kapı2 motoru</li></ul>
+        <small>İnternet ve GitHub girişi gerekir: depo özel.</small>
+      </div>
+    </details>
+    <details class="card">
       <summary>Sürüm geçmişi</summary>
       <div style="font-size:13px;line-height:1.5;margin:8px 0">
-        <b>Geliştirmede</b> (v1.0.1 sonrası, henüz sürüm numarası yok)
-        <ul style="padding-left:18px;margin:4px 0 8px"><li>İnternetten güncelleme (şifreli + imzalı dosya; yeni sürüm 10 dk içinde sağlıklı bağlanamazsa otomatik eski sürüme döner; sonuç Telegram'a)</li><li>Sudepo 5 dk RS485'ten yanıt vermezse Telegram uyarısı (geri gelince bildirim); Ayarlar → Sistem: Sudepo'yu Yeniden Başlat (uzaktan da); Sudepo hattı 5 dk duymazsa kendini bir kez yeniden başlatır</li><li>Bekçi (yazılım watchdog): ana döngü 60 sn ya da uzak bağlantı görevi 3 dk takılırsa kendini yeniden başlatır; sebebi Telegram açılış mesajında; internet bağlantılarında el sıkışma süresi 120 sn → 20 sn</li><li>Uzaktan yeniden başlatma (portal, imzalı ve onaylı; Telegram bildirimi)</li><li>WiFi koparsa her iki denemeden biri KalPot, deneme aralığı en fazla 1 dk</li><li>Ana sayfa Kontrol kartında Depo Lamba butonu</li><li>Bahçe (Sudepo WiFi'sız): panik, susturma, onay, mod, lamba, alarm, nem ve bahçe kapısı komutları RS485 ile güvenilir gidiyor (panik artık kendiliğinden kapanmıyor); Sudepo WiFi ararken artık donmuyor</li><li>Sudepo'da Bağlantıyı Kes düğmesi (bahçe senaryosu testi)</li><li>Üst barda WiFi çekim gücü (dBm; iyi / orta / zayıf renkli) - Kalburum, Sudepo, Merkezi HUB</li><li>Sudepo RTC'si yanıt vermezse "RTC geçersiz" uyarısı yerine internet saati bilgisi (Sudepo'da Zaman butonu I2C taraması gösterir)</li><li>Uzaktan kontrol: portaldan Kalburum butonları çalışır (imzalı komut; kapı/alarm/panik onay ister; her komut Telegram'a bildirilir)</li><li>Uzak izleme EMQX Cloud'a taşındı (HiveMQ kapanıyor)</li><li>Menüde Diğer Projeler (Portal, Merkezi HUB, Sudepo)</li><li>Standart 1 pano teması (Kalburum + Sudepo ortak)</li><li>WiFi: kurulum ağı varsayılan kapalı, en güçlü kayıtlı ağa bağlanma, saatin RS485 ile paylaşımı</li><li>Alarm sekmesi (toplu alarm kontrolü)</li><li>LED panelle otomatik tanışma</li><li>Yedek akü ölçümünde sıçrama giderildi; WiFi bağlanınca Telegram IP bildirimi</li><li>Bilgiler sekmesine özellikler, kullanım, sürüm geçmişi</li><li>Ortak WiFi yokken (bahçe) panik/susturma/onay/mod/lamba komutları RS485 ile gidiyor; saat telefondan alınıp Sudepo'ya iletiliyor</li><li>Kısıtlı data hattı için Telegram buton kontrolü yalnız alarm sırasında ve sonraki 15 dk; hava durumu günde 3 kez</li><li>Bilgiler → İnternet Kullanımı: günlük + paket dönemi (27'si yenilenir) tahmini veri sayacı</li></ul>
+        <b>v1.1.5</b> <small>2026-12-17</small>
+        <ul style="padding-left:18px;margin:4px 0 8px"><li>Güncelleme, yeniden başlatma, WiFi değiştirme, fabrika ayarı ve geri yükleme yönetim şifresi ister (Kalburum + Sudepo); 5 yanlış denemede 10 dk kilit ve Telegram uyarısı</li><li>Ana sayfa sıkıştırılmış gönderiliyor (211 KB → 61 KB) ve değişmediyse yeniden inmiyor: daha hızlı açılış</li></ul>
+        <b>v1.1.4</b> <small>2026-12-02</small>
+        <ul style="padding-left:18px;margin:4px 0 8px"><li>Arayüz akıcı: sürekli yanıp sönen / nefes alan ışık efektleri kaldırıldı (telefonu boşta bile yavaşlatıyordu); alarm ve durum ışıkları artık sabit yanar</li></ul>
+        <b>v1.1.3</b> <small>2026-11-22</small>
+        <ul style="padding-left:18px;margin:4px 0 8px"><li>Robot (Sofya) sesli bildirim: zile basılınca ve alarm başlayınca (panik, kapı, hareket, duman, gaz) ev ağındaki robot sesli haber verir; Telegram aynen sürer</li></ul>
+        <b>v1.1.2</b> <small>2026-11-05</small>
+        <ul style="padding-left:18px;margin:4px 0 8px"><li>Bilgiler sekmesinde Bağlantı şeması: GitHub'daki PDF şemalara bağlantı</li><li>Bahçe kapısında Motor gücü yok uyarısı: röle çekili ama motor akımı yoksa ekranda ve alarm kaydında görünür</li></ul>
+        <b>v1.1.1</b> <small>2026-11-04</small>
+        <ul style="padding-left:18px;margin:4px 0 8px"><li>LED Panel'e durum verisi saniyede bir kendiliğinden gönderilir, zil anında gider; panelin sürekli sorgulaması ve ekran takılması kalkar</li></ul>
+        <b>v1.1.0</b> <small>2026-11-03</small>
+        <ul style="padding-left:18px;margin:4px 0 8px"><li>Sudepo'ya RS485 üzerinden güncelleme (ortak WiFi gerekmez): Firmware Deposu → "RS485 ile Sudepo'ya Yükle"; 38400 baud, ~9 dk; her paket kontrollü, yarıda kalırsa eski sürüm çalışmaya devam eder; kapı hareket ederken duraklar</li><li>Sudepo güvenli mod: yeni sürüm açılışta üst üste çökerse yalnız RS485 güncelleme alıcısı çalışır</li><li>Bekçinin sebepsiz yeniden başlatması giderildi; Telegram açılış mesajında kaç sn takıldığı yazıyor</li><li>Firmware Deposu: yarım kalan yükleme hata veriyor, .gz dosyası kabul ediliyor</li><li>İnternetten güncelleme (şifreli + imzalı dosya; yeni sürüm 10 dk içinde sağlıklı bağlanamazsa otomatik eski sürüme döner; sonuç Telegram'a)</li><li>Sudepo 5 dk RS485'ten yanıt vermezse Telegram uyarısı (geri gelince bildirim); Ayarlar → Sistem: Sudepo'yu Yeniden Başlat (uzaktan da); Sudepo hattı 5 dk duymazsa kendini bir kez yeniden başlatır</li><li>Bekçi (yazılım watchdog): ana döngü 60 sn ya da uzak bağlantı görevi 3 dk takılırsa kendini yeniden başlatır; sebebi Telegram açılış mesajında; internet bağlantılarında el sıkışma süresi 120 sn → 20 sn</li><li>Uzaktan yeniden başlatma (portal, imzalı ve onaylı; Telegram bildirimi)</li><li>WiFi koparsa her iki denemeden biri KalPot, deneme aralığı en fazla 1 dk</li><li>Ana sayfa Kontrol kartında Depo Lamba butonu</li><li>Bahçe (Sudepo WiFi'sız): panik, susturma, onay, mod, lamba, alarm, nem ve bahçe kapısı komutları RS485 ile güvenilir gidiyor (panik artık kendiliğinden kapanmıyor); Sudepo WiFi ararken artık donmuyor</li><li>Sudepo'da Bağlantıyı Kes düğmesi (bahçe senaryosu testi)</li><li>Üst barda WiFi çekim gücü (dBm; iyi / orta / zayıf renkli) - Kalburum, Sudepo, Merkezi HUB</li><li>Sudepo RTC'si yanıt vermezse "RTC geçersiz" uyarısı yerine internet saati bilgisi (Sudepo'da Zaman butonu I2C taraması gösterir)</li><li>Uzaktan kontrol: portaldan Kalburum butonları çalışır (imzalı komut; kapı/alarm/panik onay ister; her komut Telegram'a bildirilir)</li><li>Uzak izleme EMQX Cloud'a taşındı (HiveMQ kapanıyor)</li><li>Menüde Diğer Projeler (Portal, Merkezi HUB, Sudepo)</li><li>Standart 1 pano teması (Kalburum + Sudepo ortak)</li><li>WiFi: kurulum ağı varsayılan kapalı, en güçlü kayıtlı ağa bağlanma, saatin RS485 ile paylaşımı</li><li>Alarm sekmesi (toplu alarm kontrolü)</li><li>LED panelle otomatik tanışma</li><li>Yedek akü ölçümünde sıçrama giderildi; WiFi bağlanınca Telegram IP bildirimi</li><li>Bilgiler sekmesine özellikler, kullanım, sürüm geçmişi</li><li>Ortak WiFi yokken (bahçe) panik/susturma/onay/mod/lamba komutları RS485 ile gidiyor; saat telefondan alınıp Sudepo'ya iletiliyor</li><li>Kısıtlı data hattı için Telegram buton kontrolü yalnız alarm sırasında ve sonraki 15 dk; hava durumu günde 3 kez</li><li>Bilgiler → İnternet Kullanımı: günlük + paket dönemi (27'si yenilenir) tahmini veri sayacı</li></ul>
         <b>v1.0.1</b> <small>2026-09-27</small>
         <ul style="padding-left:18px;margin:4px 0 8px"><li>Nem oto / manuel düğmesi gerçek modu gösteriyor</li><li>ESP8266 EEPROM kayıt güvenilirliği düzeltmesi</li></ul>
         <b>v1.0.0</b> <small>2026-09-20</small>
@@ -1022,6 +1043,18 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
 </div>
 
 <script>
+// Yonetim sifresi (2026-12-17): firmware/yeniden baslatma/WiFi/fabrika uclari 401 donerse bir kez sorulur,
+// "yk" cerezinde 1 yil saklanir (formlar da cerezi kendiliginden gonderir). Yanlissa cihaz cerezi siler.
+(function(){
+  const f=window.fetch.bind(window);
+  function sor(){const k=prompt('Yönetim şifresi');if(!k)return false;document.cookie='yk='+encodeURIComponent(k)+';max-age=31536000;path=/;SameSite=Strict';return true;}
+  window.yetkiHazir=function(){return /(^|; )yk=/.test(document.cookie)||sor();};
+  window.fetch=function(u,o){return f(u,o).then(function(r){
+    if(r.status==429){alert('Çok fazla yanlış deneme, 10 dk bekleyin');return r;}
+    if(r.status!=401)return r;
+    return r.clone().json().catch(function(){return {};}).then(function(j){return (j.yetki==='gerekli'&&sor())?f(u,o):r;});
+  });};
+})();
 // WiFi cekim gucu (dBm) - renk: iyi >=-60, orta >=-70, zayif altinda
 function sinyalHtml(r){if(!r)return '';var c=r>=-60?'#6ee7b7':(r>=-70?'#fcd34d':'#fca5a5');var t=r>=-60?'iyi':(r>=-70?'orta':'zayıf');return ' <span style="color:'+c+'" title="WiFi çekim gücü">'+r+' dBm ('+t+')</span>';}
 // Diger Projeler (ust menu) - acilir liste; disari tiklayinca kapanir
@@ -1442,6 +1475,7 @@ function renderUI(d){
       let metin = konumMetin;
       if(esp8266Ok && komutVar) metin += ' → ' + (bahceEtiket[dd]||'-');
       if(motorDonuyor && konum==='kapali') metin += ' · hareket yok';
+      if(esp8266Ok && n['bahce_motor_yok'+(i+1)]) metin += ' · Motor gücü yok';
       const de=$('#bahce-durum'+(i+1)); if(de) de.textContent = esp8266Ok ? metin : '--';
       const dbe=$('#db-bahce-durum'+(i+1)); if(dbe) dbe.textContent = esp8266Ok ? konumMetin : '--';
       // Akim SUREKLI gorunur (kullanici talebi) - motor dururken 0.00A
@@ -1688,9 +1722,9 @@ function uzakKalp(){ if(_mq&&_mq.connected&&document.visibilityState==='visible'
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') uzakKalp(); });
 function uzakEtiket(){
   if(!uzakMod) return;
-  if(!_mq||!_mq.connected){uzakDurumYaz('Uzak: bağlantı yok');return;}
+  if(!_mq||!_mq.connected){uzakDurumYaz('Uzak: bağlantı yok · olası: bu cihazda internet yok');return;}
   const yas=_uzakSonVeri?Math.round((Date.now()-_uzakSonVeri)/1000):null;
-  if(_uzakOnline===false){uzakDurumYaz('Uzak: Kalburum çevrimdışı'+(yas!=null?' (son veri '+Math.round(yas/60)+' dk önce)':''));return;}
+  if(_uzakOnline===false){uzakDurumYaz('Uzak: Kalburum çevrimdışı'+(yas!=null?' (son veri '+Math.round(yas/60)+' dk önce)':'')+' · olası: elektrik yok, KalPot hotspot kapalı, mobil veri kapalı ya da kota bitti');return;}
   uzakDurumYaz(yas!=null?('Uzak: son veri '+yas+' sn önce'):'Uzak: veri bekleniyor');
 }
 setInterval(uzakEtiket,5000);
@@ -1798,7 +1832,7 @@ function uzakKomut(p){
   const ts=Math.floor(Date.now()/1000);
   const sig=hmacHex(k,id+'|'+p+'|'+ts);
   return new Promise(ok=>{
-    const zm=setTimeout(()=>{ delete _uzakBekleyen[id]; ok({basarili:false,mesaj:'Kalburum cevap vermedi'}); },15000);
+    const zm=setTimeout(()=>{ delete _uzakBekleyen[id]; ok({basarili:false,mesaj:'Kalburum cevap vermedi · olası: internet/kota, elektrik, KalPot hotspot'}); },15000);
     _uzakBekleyen[id]=d=>{ clearTimeout(zm); if(/imza/i.test(d.mesaj||'')) lsYaz('kontrolAnahtari',''); ok(d); };
     _mq.publish('kalburum/komut',JSON.stringify({id,p,ts,sig}));
   });
@@ -2004,9 +2038,31 @@ function firmwareYukle(){
   $('#fw-sonuc').textContent='Yukleniyor...';
   const fd=new FormData(); fd.append('firmware',f);
   fetch('/firmware/upload',{method:'POST',body:fd})
-    .then(r=>r.json()).then(d=>{$('#fw-sonuc').textContent='Yuklendi'; firmwareDurumYukle();})
+    .then(r=>r.json()).then(d=>{$('#fw-sonuc').textContent=d.mesaj||'Yuklendi'; firmwareDurumYukle();})
     .catch(()=>{$('#fw-sonuc').textContent='Hata!';});
 }
+let sotaZam=null;
+function sotaSure(s){return Math.floor(s/60)+' dk '+(s%60)+' sn';}
+function sotaGoster(d){
+  let t='';
+  if(d.faz==='basla') t='Sudepo hazirlaniyor...';
+  else if(d.faz==='paket') t='Gonderiliyor: %'+d.yuzde+' ('+d.sira+'/'+d.toplam+' paket, '+d.baud+' baud) - '+sotaSure(d.gecenSn)+(d.kalanSn>=0?' - kalan ~'+sotaSure(d.kalanSn):'')+(d.tekrar?' - tekrar '+d.tekrar:'')+(d.hizNot?' - '+d.hizNot:'');
+  else if(d.faz==='bitir') t='Imaj dogrulaniyor...';
+  else if(d.faz==='dogrula') t='Sudepo yeniden basliyor...';
+  else if(d.faz==='tamam'||d.faz==='hata') t=(d.faz==='tamam'?'Tamam: ':'Hata: ')+d.mesaj+' ('+sotaSure(d.gecenSn)+', tekrar '+d.tekrar+')';
+  $('#sota-durum').textContent=t;
+  clearTimeout(sotaZam); if(d.aktif) sotaZam=setTimeout(sotaDurumYukle,2000);
+}
+function sotaDurumYukle(){
+  if(uzakMod) return;
+  fetch('/api/sudepo/ota/durum').then(r=>r.json()).then(sotaGoster)
+    .catch(()=>{clearTimeout(sotaZam); sotaZam=setTimeout(sotaDurumYukle,4000);});
+}
+function sudepoOtaBaslat(){
+  if(!confirm("Depodaki firmware RS485 ile Sudepo'ya yuklenecek (~15 dk), bitince Sudepo yeniden baslar. Devam?"))return;
+  api('/api/sudepo/ota/baslat').then(d=>{$('#sota-durum').textContent=d.mesaj||''; if(d.basarili) sotaDurumYukle();});
+}
+function sudepoOtaIptal(){ api('/api/sudepo/ota/iptal').then(()=>setTimeout(sotaDurumYukle,1500)); }
 function yedekDurumYukle(){
   fetch('/api/kayit/yedek_durum').then(r=>r.json()).then(d=>{
     $('#yedek-durum-kutu').textContent = d.varMi ? ('Yedek dosyasi: '+d.dosya+' - Son yedekleme: '+d.sonYedek) : 'Henuz yedek alinmadi';
@@ -2508,6 +2564,7 @@ konteynerSirenAyarYukle();
 function otaDosyaOnay(){
   const f=$('#otaDosya').files[0];
   if(!f){$('#ota-dosya-sonuc').textContent='Dosya secin';return false;}
+  if(!yetkiHazir())return false;
   $('#ota-dosya-sonuc').textContent='Yukleniyor... (bitince cihaz yeniden baslar)';
   return true;
 }
@@ -2643,6 +2700,7 @@ modAyarla(UZAK_ZORUNLU || lsAl('uzakMod')==='1');
 setInterval(guncelle, 5000); guncelle();
 yedekDurumYukle();
 firmwareDurumYukle();
+sotaDurumYukle();
 setInterval(weatherYukleUI, 5*60*1000); weatherYukleUI();
 function alarmLoguYukle(){
   api('/api/alarm/log').then(list=>{
