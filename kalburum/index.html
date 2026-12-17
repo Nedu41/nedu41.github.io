@@ -1885,7 +1885,10 @@ function kamAnahtar(){
   if(!k){ k=prompt('Uzak kontrol anahtarı (bir kez sorulur)'); if(!k) return null; lsYaz('kontrolAnahtari',k); }
   return hmacHex(k,'kamera');
 }
-function kamSec(k){ _kamSec=k; ['arka','on'].forEach(x=>{const b=$('#kam-'+x); if(b) b.classList.toggle('btn-on',x===k);}); }
+function kamSec(k){
+  const degisti=k!==_kamSec; _kamSec=k; ['arka','on'].forEach(x=>{const b=$('#kam-'+x); if(b) b.classList.toggle('btn-on',x===k);});
+  if(degisti&&_kamCanliZm!==null){ kamCanliDur(); kamCanli(); }  // canli aciksa yeni kameraya gec
+}
 // Foto her modda buluttan: yerel modda da (evde Kalburum ile telefon ayni WiFi'da olabilir, ag gecidi modem)
 // kamera icin ayri MQTT baglantisi (Uzak ile ayni giris bilgisi). Telefon WiFi'daysa (kotasiz) sure siniri yok.
 function kamMq(){
