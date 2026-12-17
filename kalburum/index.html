@@ -308,6 +308,17 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
       <div class="card"><h3>Dış Sıcaklık ve Nem</h3><div class="kpi" id="kpi-temp">--</div><div style="margin-top:6px;font-size:13px;color:var(--muted)">Nem: <b id="kpi-nem">--</b></div></div>
       <div class="card"><h3>Akü (MPPT)</h3><div class="kpi" id="kpi-batarya">--</div><small id="batarya-soc"></small><div style="margin-top:8px;font-size:12px;color:var(--muted)" id="batarya-durum">-</div><div style="margin-top:6px;font-size:12px;color:var(--muted)">☀️ Güneş: <b id="batarya-pv">-</b> | 🔌 Tüketim: <b id="batarya-yuk">-</b></div><div style="font-size:12px;color:var(--muted)" id="batarya-kalan">-</div><div style="margin-top:8px"><button class="btn" style="font-size:11px;padding:4px 10px" onclick="show('invertor')">Tüm invertör detayları →</button></div></div>
       <div class="card"><h3>Yedek Akü</h3><div class="kpi" id="kpi-yedek-aku">--</div><div style="margin-top:8px;font-size:12px;color:var(--muted)" id="yedek-aku-durum">-</div></div>
+      <div class="card" style="grid-column:span 2"><h3>Kamera</h3>
+        <div class="kontrol-btns" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px">
+          <button class="btn btn-on" style="min-width:0" id="kam-arka" onclick="kamSec('arka')">Arka</button>
+          <button class="btn" style="min-width:0" id="kam-on" onclick="kamSec('on')">Ön</button>
+          <button class="btn ton-mavi" style="min-width:0" onclick="kamFoto()">Foto</button>
+          <button class="btn" style="min-width:0" id="kam-surekli" onclick="kamSurekli()">Sürekli</button>
+          <button class="btn" style="min-width:0" id="kam-canli" onclick="kamCanli()">Canlı</button>
+        </div>
+        <img id="kam-img" alt="" style="display:none;width:100%;max-height:70vh;object-fit:contain;margin-top:8px;border-radius:8px;background:#000">
+        <div id="kam-durum" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
+      </div>
     </div>
   </div>
 
@@ -1179,6 +1190,7 @@ function ledBarGuncelle(id, pct){
   }
 }
 function renderUI(d){
+  if(d&&d.wifi_gw!==undefined) _kamGw=d.wifi_gw;
   const mo = d.moisture||{};
   // Su seviyesi - bu degerler ESP8266'dan geliyor (sensorData struct, RS485
   // ile dolduruluyor). ESP8266 baglantisi koparsa backend bu alanlari
@@ -1746,6 +1758,7 @@ function uzakBaglan(){
     _mq.on('connect',()=>{ _mq.subscribe(['kalburum/durum','kalburum/online','kalburum/yanit/+']); uzakKalp(); uzakEtiket(); });
     _mq.on('message',(t,m)=>{
       const s=m.toString();
+      if(t.startsWith('kalburum/kamera/foto/')){ kamFotoGeldi(t.slice(21),s); return; }
       if(t.startsWith('kalburum/yanit/')){ const f=_uzakBekleyen[t.slice(15)]; if(f){ delete _uzakBekleyen[t.slice(15)]; let d=null; try{d=JSON.parse(s);}catch(e){} f(d||{basarili:false,mesaj:s}); } return; }
       if(t==='kalburum/online'){ _uzakOnline=(s==='1'); uzakEtiket(); return; }
       _uzakSonVeri=Date.now();
@@ -1857,6 +1870,96 @@ function api(p){
     .then(r=>r.ok?r.json():r.json().catch(()=>({basarili:false,mesaj:'HTTP '+r.status})))
     .catch(()=>({basarili:false,mesaj:'Bağlantı hatası'}));
 }
+
+// ===== KAMERA (2026-12-17) =====
+// Bahce telefonu (KalPot, encanPO kamera modu). Anahtar: KK = HMAC(uzak kontrol anahtari,'kamera').
+// Foto: uzak modda EMQX'ten imzali istek, foto UCTAN UCA sifreli doner (HMAC-SHA256 sayac kipi + MAC,
+// encanPO KameraServisi ile ayni; http yerel sayfada crypto.subtle yok -> saf JS _sha256). Yerelde (bahce
+// hotspotu) dogrudan telefona: http://<ag gecidi>:8090. Canli: MJPEG, jeton 5 dk; uzakta Tailscale adresi.
+// Surekli: 5 sn'de bir, en cok 3 dk, yalniz sayfa gorunurken (setInterval yok, zincir setTimeout).
+const KAMERA_TS='100.77.210.19';
+let _kamSec='arka',_kamGw='',_kamSurekliBitis=0,_kamZm=null,_kamBekleyen={},_kamUrl=null,_kamCanliZm=null;
+function kamDurum(t){const e=$('#kam-durum');if(e)e.textContent=t;}
+function kamAnahtar(){
+  let k=lsAl('kontrolAnahtari');
+  if(!k){ k=prompt('Uzak kontrol anahtarı (bir kez sorulur)'); if(!k) return null; lsYaz('kontrolAnahtari',k); }
+  return hmacHex(k,'kamera');
+}
+function kamSec(k){ _kamSec=k; ['arka','on'].forEach(x=>{const b=$('#kam-'+x); if(b) b.classList.toggle('btn-on',x===k);}); }
+function kamAdres(){ return 'http://'+(uzakMod?KAMERA_TS:(_kamGw||KAMERA_TS))+':8090'; }
+function kamGoster(src){ const i=$('#kam-img'); if(!i) return; if(_kamUrl&&_kamUrl!==src){URL.revokeObjectURL(_kamUrl);_kamUrl=null;} i.style.display='block'; i.src=src; }
+function _hmacB(kb,mb){
+  const ip=new Uint8Array(64+mb.length),op=new Uint8Array(96);
+  for(let i=0;i<64;i++){const v=i<kb.length?kb[i]:0;ip[i]=v^0x36;op[i]=v^0x5c;}
+  ip.set(mb,64); op.set(_sha256(ip),64); return _sha256(op);
+}
+function _b64(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u;}
+function kamCoz(kk,d){
+  const te=new TextEncoder(),ek=te.encode(hmacHex(kk,'sifre')),mk=te.encode(hmacHex(kk,'butunluk'));
+  const iv=_b64(d.iv),ct=_b64(d.ct),ivct=new Uint8Array(16+ct.length); ivct.set(iv); ivct.set(ct,16);
+  const mac=Array.from(_hmacB(mk,ivct),x=>x.toString(16).padStart(2,'0')).join('');
+  if(mac!==d.mac) return null;
+  const pt=new Uint8Array(ct.length),blk=new Uint8Array(20),dv=new DataView(blk.buffer); blk.set(iv);
+  for(let i=0,o=0;o<ct.length;i++,o+=32){ dv.setUint32(16,i); const ks=_hmacB(ek,blk); for(let j=0;j<32&&o+j<ct.length;j++) pt[o+j]=ct[o+j]^ks[j]; }
+  return pt;
+}
+function kamFoto(){
+  const kk=kamAnahtar(); if(!kk) return;
+  const ts=Math.floor(Date.now()/1000);
+  if(!uzakMod){
+    const i=$('#kam-img'); if(i) i.onerror=()=>kamDurum('Kamera telefonu bulunamadı · olası: Kalburum KalPot hotspotunda değil, telefonda kamera modu kapalı');
+    if(i) i.onload=()=>kamDurum('Foto '+new Date().toLocaleTimeString('tr-TR'));
+    kamGoster(kamAdres()+'/foto?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'foto|'+_kamSec+'|'+ts));
+    kamDurum('Çekiliyor…'); kamSurekliDevam(); return;
+  }
+  if(!_mq||!_mq.connected){kamDurum('Uzak bağlantı yok');return;}
+  const id=Math.random().toString(16).slice(2,10)+(Date.now()%16777216).toString(16);
+  const konu='kalburum/kamera/foto/'+id;
+  _mq.subscribe(konu);
+  _kamBekleyen[id]={kk,zm:setTimeout(()=>{ delete _kamBekleyen[id]; _mq&&_mq.unsubscribe(konu); kamDurum('Kamera cevap vermedi · olası: bahçe telefonu kapalı ya da interneti yok, kamera modu kapalı'); kamSurekliDur(); },25000)};
+  _mq.publish('kalburum/kamera/istek',JSON.stringify({id,kam:_kamSec,ts,sig:hmacHex(kk,id+'|'+_kamSec+'|'+ts)}));
+  kamDurum('Çekiliyor…');
+}
+function kamFotoGeldi(id,s){
+  const b=_kamBekleyen[id]; if(!b) return; delete _kamBekleyen[id]; clearTimeout(b.zm);
+  if(_mq) _mq.unsubscribe('kalburum/kamera/foto/'+id);
+  let d=null; try{d=JSON.parse(s);}catch(e){}
+  if(!d||!d.ok){ kamDurum('Kamera: '+((d&&d.mesaj)||'hata')); kamSurekliDur(); return; }
+  const pt=kamCoz(b.kk,d);
+  if(!pt){ kamDurum('Foto doğrulanamadı (anahtar?)'); kamSurekliDur(); return; }
+  _kamUrl=URL.createObjectURL(new Blob([pt],{type:'image/jpeg'})); kamGoster(_kamUrl);
+  kamDurum('Foto '+new Date().toLocaleTimeString('tr-TR')+' · '+Math.round(pt.length/1024)+' KB');
+  kamSurekliDevam();
+}
+function kamSurekli(){
+  if(_kamSurekliBitis){ kamSurekliDur(); return; }
+  kamCanliDur(); _kamSurekliBitis=Date.now()+180000; $('#kam-surekli').classList.add('btn-on'); kamFoto();
+}
+function kamSurekliDevam(){
+  if(!_kamSurekliBitis) return;
+  if(Date.now()>_kamSurekliBitis||document.visibilityState!=='visible'){ kamSurekliDur(); return; }
+  _kamZm=setTimeout(kamFoto,5000);
+}
+function kamSurekliDur(){ _kamSurekliBitis=0; if(_kamZm){clearTimeout(_kamZm);_kamZm=null;} const b=$('#kam-surekli'); if(b) b.classList.remove('btn-on'); }
+function kamCanli(){
+  if(_kamCanliZm){ kamCanliDur(); return; }
+  const kk=kamAnahtar(); if(!kk) return;
+  kamSurekliDur();
+  const ts=Math.floor(Date.now()/1000);
+  const url=kamAdres()+'/canli?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'canli|'+_kamSec+'|'+ts);
+  const i=$('#kam-img');
+  i.onload=()=>kamDurum('Canlı · '+(_kamSec==='on'?'ön':'arka')+' kamera');
+  i.onerror=()=>{ kamCanliDur(); const e=$('#kam-durum'); if(e) e.innerHTML='Canlı açılamadı · olası: bu cihazda Tailscale kapalı, bahçe telefonu kapalı · <a href="'+url+'" target="_blank" style="color:#00bcd4">Yeni pencerede aç</a>'; };
+  kamGoster(url); kamDurum('Canlı bağlanıyor…');
+  $('#kam-canli').classList.add('btn-on');
+  _kamCanliZm=setTimeout(kamCanliDur,300000);  // en cok 5 dk
+}
+function kamCanliDur(){
+  if(_kamCanliZm){clearTimeout(_kamCanliZm);_kamCanliZm=null;}
+  const i=$('#kam-img'); if(i&&i.src.indexOf('/canli?')>0){ i.onerror=null; i.onload=null; i.removeAttribute('src'); i.style.display='none'; kamDurum(''); }
+  const b=$('#kam-canli'); if(b) b.classList.remove('btn-on');
+}
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState!=='visible'){ kamCanliDur(); kamSurekliDur(); } });
 
 // WEBSOCKET PILOT (2026-09-27, kullanici talebi): sadece Panik/Acil Lamba/
 // Konteyner Lamba/Sudepo Lamba butonlari icin denenip HTTP'ye kiyasla
