@@ -316,6 +316,7 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
           <button class="btn" style="min-width:0" id="kam-surekli" onclick="kamSurekli()">Sürekli</button>
           <button class="btn" style="min-width:0" id="kam-canli" onclick="kamCanli()">Canlı</button>
           <button class="btn" style="min-width:0" id="kam-isik" onclick="kamIsik()">Işık</button>
+          <button class="btn" style="min-width:0" id="kam-kota" onclick="kamKota()">Kota</button>
         </div>
         <img id="kam-img" alt="" style="display:none;width:100%;max-height:70vh;object-fit:contain;margin-top:8px;border-radius:8px;background:#000">
         <div id="kam-durum" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
@@ -1947,6 +1948,24 @@ function kamFoto(){
   kamDurum('Çekiliyor…');
   });
 }
+function kamKota(){
+  const kk=kamAnahtar(); if(!kk) return;
+  let gun=prompt('Kota dönem başlangıç günü (1-28), boş = yalnız göster',lsAl('kotaGun')||'1');
+  let gb=gun?prompt('Aylık limit (GB)',lsAl('kotaGb')||'5'):null;
+  const g=parseInt(gun,10), l=parseFloat(String(gb).replace(',','.'));
+  const kam=(g>=1&&g<=28&&l>=0.5)?('kota:'+g+':'+l):'kota:0:0';
+  if(kam!=='kota:0:0'){ lsYaz('kotaGun',String(g)); lsYaz('kotaGb',String(l)); }
+  kamDurum('Kota soruluyor…');
+  kamMq().then(mq=>{
+  if(!mq){ kamDurum('Bulut bağlantısı yok'); return; }
+  const ts=Math.floor(Date.now()/1000);
+  const id=Math.random().toString(16).slice(2,10)+(Date.now()%16777216).toString(16);
+  const konu='kalburum/kamera/foto/'+id;
+  mq.subscribe(konu);
+  _kamBekleyen[id]={kk,mq,kota:1,zm:setTimeout(()=>{ delete _kamBekleyen[id]; mq.unsubscribe(konu); kamDurum('Kota: cevap yok'); },25000)};
+  mq.publish('kalburum/kamera/istek',JSON.stringify({id,kam,ts,sig:hmacHex(kk,id+'|'+kam+'|'+ts)}));
+  });
+}
 let _kamIsik=0;
 function kamIsik(){
   const kk=kamAnahtar(); if(!kk) return;
@@ -1966,6 +1985,7 @@ function kamFotoGeldi(id,s){
   const b=_kamBekleyen[id]; if(!b) return; delete _kamBekleyen[id]; clearTimeout(b.zm);
   b.mq.unsubscribe('kalburum/kamera/foto/'+id);
   let d=null; try{d=JSON.parse(s);}catch(e){}
+  if(b.kota){ kamDurum(d&&d.mesaj?d.mesaj:'Kota komutu başarısız'); return; }
   if(b.led!==undefined){
     if(d&&d.ok){ _kamIsik=b.led; const e=$('#kam-isik'); if(e) e.classList.toggle('btn-on',!!b.led); kamDurum('Işık '+(b.led?'açık':'kapalı')); }
     else kamDurum((d&&d.mesaj)||'Işık komutu başarısız');
