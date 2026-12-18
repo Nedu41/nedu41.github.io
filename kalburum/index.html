@@ -1999,6 +1999,11 @@ function kamCanli(){
   if(_kamCanliZm!==-1) return;  // bu arada durduruldu
   const ts=Math.floor(Date.now()/1000);
   const url=adr+'/canli?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'canli|'+_kamSec+'|'+ts);
+  if(location.protocol==='https:'){  // tarayici https sayfada http goruntuyu gommeyi engeller: tam sayfa ac
+    _kamCanliZm=null; $('#kam-canli').classList.remove('btn-on');
+    const e=$('#kam-durum'); if(e) e.innerHTML='<a href="'+url+'" target="_blank" style="color:#00bcd4;font-size:15px">Canlı yayını aç →</a>';
+    return;
+  }
   const i=$('#kam-img');
   i.onload=()=>kamDurum('Canlı · '+(_kamSec==='on'?'ön':'arka')+' kamera');
   i.onerror=()=>{ kamCanliDur(); const e=$('#kam-durum'); if(e) e.innerHTML='Canlı açılamadı · olası: bu cihazda ya da bahçe telefonunda Tailscale kapalı, bahçe telefonu kapalı · <a href="'+url+'" target="_blank" style="color:#00bcd4">Yeni pencerede aç</a>'; };
