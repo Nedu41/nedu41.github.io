@@ -315,6 +315,7 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
           <button class="btn ton-mavi" style="min-width:0" onclick="kamFoto()">Foto</button>
           <button class="btn" style="min-width:0" id="kam-surekli" onclick="kamSurekli()">Sürekli</button>
           <button class="btn" style="min-width:0" id="kam-canli" onclick="kamCanli()">Canlı</button>
+          <button class="btn" style="min-width:0" id="kam-isik" onclick="kamIsik()">Işık</button>
         </div>
         <img id="kam-img" alt="" style="display:none;width:100%;max-height:70vh;object-fit:contain;margin-top:8px;border-radius:8px;background:#000">
         <div id="kam-durum" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
@@ -1720,6 +1721,8 @@ const UZAK_ZORUNLU=location.protocol==='https:';
 let uzakMod=false,_mq=null,_mqKalp=null,_uzakSonVeri=0,_uzakOnline=null,_uzakSonIp=null;
 function lsAl(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsYaz(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+// Kurulum linki: adres#ak=ANAHTAR acilinca anahtar bu tarayiciya yazilir, adresten silinir
+try{const m=/[#&]ak=([^&]+)/.exec(location.hash);if(m){lsYaz('kontrolAnahtari',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
 function uzakDurumYaz(t){const e=$('#uzak-durum');if(e)e.textContent=t;}
 function mqttYukle(){
   return new Promise((ok,hata)=>{
@@ -1944,10 +1947,30 @@ function kamFoto(){
   kamDurum('Çekiliyor…');
   });
 }
+let _kamIsik=0;
+function kamIsik(){
+  const kk=kamAnahtar(); if(!kk) return;
+  const led=_kamIsik?0:1, kam='led'+led;
+  kamDurum('Işık komutu gönderiliyor…');
+  kamMq().then(mq=>{
+  if(!mq){ kamDurum('Bulut bağlantısı yok'); return; }
+  const ts=Math.floor(Date.now()/1000);
+  const id=Math.random().toString(16).slice(2,10)+(Date.now()%16777216).toString(16);
+  const konu='kalburum/kamera/foto/'+id;
+  mq.subscribe(konu);
+  _kamBekleyen[id]={kk,mq,led,zm:setTimeout(()=>{ delete _kamBekleyen[id]; mq.unsubscribe(konu); kamDurum('Işık: cevap yok'); },25000)};
+  mq.publish('kalburum/kamera/istek',JSON.stringify({id,kam,ts,sig:hmacHex(kk,id+'|'+kam+'|'+ts)}));
+  });
+}
 function kamFotoGeldi(id,s){
   const b=_kamBekleyen[id]; if(!b) return; delete _kamBekleyen[id]; clearTimeout(b.zm);
   b.mq.unsubscribe('kalburum/kamera/foto/'+id);
   let d=null; try{d=JSON.parse(s);}catch(e){}
+  if(b.led!==undefined){
+    if(d&&d.ok){ _kamIsik=b.led; const e=$('#kam-isik'); if(e) e.classList.toggle('btn-on',!!b.led); kamDurum('Işık '+(b.led?'açık':'kapalı')); }
+    else kamDurum((d&&d.mesaj)||'Işık komutu başarısız');
+    return;
+  }
   if(d&&d.wifi!==undefined) _kamWifi=!!d.wifi;
   if(!d||!d.ok){ kamDurum('Kamera: '+((d&&d.mesaj)||'hata')); kamSurekliDur(); return; }
   const pt=kamCoz(b.kk,d);
