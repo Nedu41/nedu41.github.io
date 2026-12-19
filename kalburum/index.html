@@ -664,7 +664,13 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
       <button class="btn" id="bildirim-izin-btn" onclick="bildirimIzniIste()">🔔 Tarayıcı Bildirimlerini Etkinleştir</button>
       <div id="bildirim-izin-durum" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       <hr style="border-color:var(--border);margin:10px 0">
-      <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Laptop Adaptörü Kesme (MOSFET): ana güç Kesme voltajına düşünce adaptörün 19.5V DC çıkışı kesilir, Bağlama voltajına çıkınca tekrar bağlanır (histerezis). Şu an: <b id="adaptor-durum">—</b></p>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Adaptör: <b id="adaptor-durum">—</b></p>
+      <div style="display:flex;gap:8px;margin-bottom:8px"><button class="btn" onclick="adaptorElle(1)">Aç</button><button class="btn" onclick="adaptorElle(0)">Kes</button><button class="btn" onclick="adaptorElle(-1)">Otomatik</button></div>
+      <div class="sz-grid">
+        <div><label class="sz-label">Mod</label><select class="input" id="adaptor-mod" onchange="adaptorEsikKaydet()"><option value="1">Saat</option><option value="0">Voltaj</option></select></div>
+        <div><label class="sz-label">Açılış (saat)</label><input class="input" type="number" min="0" max="23" id="adaptor-bas" onchange="adaptorEsikKaydet()"></div>
+        <div><label class="sz-label">Kapanış (saat)</label><input class="input" type="number" min="0" max="23" id="adaptor-bit" onchange="adaptorEsikKaydet()"></div>
+      </div>
       <div class="sz-grid">
         <div><label class="sz-label">Kesme (V)</label><input class="input" type="number" step="0.1" min="0" id="adaptor-kesme" onchange="adaptorEsikKaydet()"></div>
         <div><label class="sz-label">Bağlama (V)</label><input class="input" type="number" step="0.1" min="0" id="adaptor-bagla" onchange="adaptorEsikKaydet()"></div>
@@ -1629,9 +1635,12 @@ function renderUI(d){
   const ae1=$('#ana-guc-esik1'); if(ae1&&!ae1.matches(':focus')&&!yakinKorumali('ana-guc-esik1')&&ag.esik1!=null) ae1.value=ag.esik1;
   const ae2=$('#ana-guc-esik2'); if(ae2&&!ae2.matches(':focus')&&!yakinKorumali('ana-guc-esik2')&&ag.esik2!=null) ae2.value=ag.esik2;
   const ae3=$('#ana-guc-esik3'); if(ae3&&!ae3.matches(':focus')&&!yakinKorumali('ana-guc-esik3')&&ag.esik3!=null) ae3.value=ag.esik3;
+  const adm=$('#adaptor-mod'); if(adm&&!adm.matches(':focus')&&!yakinKorumali('adaptor-mod')&&ag.adaptor_saat!=null) adm.value=ag.adaptor_saat?'1':'0';
+  const ads1=$('#adaptor-bas'); if(ads1&&!ads1.matches(':focus')&&!yakinKorumali('adaptor-bas')&&ag.adaptor_bas!=null) ads1.value=ag.adaptor_bas;
+  const ads2=$('#adaptor-bit'); if(ads2&&!ads2.matches(':focus')&&!yakinKorumali('adaptor-bit')&&ag.adaptor_bit!=null) ads2.value=ag.adaptor_bit;
   const adk=$('#adaptor-kesme'); if(adk&&!adk.matches(':focus')&&!yakinKorumali('adaptor-kesme')&&ag.adaptor_kesme!=null) adk.value=ag.adaptor_kesme;
   const adb=$('#adaptor-bagla'); if(adb&&!adb.matches(':focus')&&!yakinKorumali('adaptor-bagla')&&ag.adaptor_bagla!=null) adb.value=ag.adaptor_bagla;
-  const ads=$('#adaptor-durum'); if(ads&&ag.adaptor_bagli!=null) ads.textContent = ag.adaptor_bagli ? 'Bağlı' : 'Kesili';
+  const ads=$('#adaptor-durum'); if(ads&&ag.adaptor_bagli!=null) ads.textContent = (ag.adaptor_bagli ? 'Bağlı' : 'Kesili') + (ag.adaptor_elle >= 0 ? ' (elle)' : '');
   const alBtn=$('#acil-lamba-btn');
   if(alBtn){
     alBtn.textContent = ag.acil_lamba ? 'ACİL LAMBA AÇIK (Kapat)' : 'Acil Durum Lambası (Kapalı)';
@@ -2154,10 +2163,16 @@ function anaGucEsikKaydet(){
   }).catch(()=>{ $('#ana-guc-esik-sonuc').textContent='Hata oluştu'; });
 }
 
+function adaptorElle(v){
+  api('/api/adaptor-esik?elle='+v).then(r=>{
+    if(r&&typeof r.bagli==='boolean') $('#adaptor-durum').textContent = (r.bagli?'Bağlı':'Kesili') + (v>=0?' (elle)':'');
+    else if(r&&r.basarili===false) $('#adaptor-esik-sonuc').textContent='Hata oluştu';
+  }).catch(()=>{ $('#adaptor-esik-sonuc').textContent='Hata oluştu'; });
+}
 function adaptorEsikKaydet(){
-  yakinDuzenlendi('adaptor-kesme'); yakinDuzenlendi('adaptor-bagla');
+  ['adaptor-kesme','adaptor-bagla','adaptor-mod','adaptor-bas','adaptor-bit'].forEach(yakinDuzenlendi);
   const kesme=$('#adaptor-kesme').value, bagla=$('#adaptor-bagla').value;
-  api('/api/adaptor-esik?kesme='+encodeURIComponent(kesme)+'&bagla='+encodeURIComponent(bagla)).then(()=>{
+  api('/api/adaptor-esik?kesme='+encodeURIComponent(kesme)+'&bagla='+encodeURIComponent(bagla)+'&saat='+$('#adaptor-mod').value+'&bas='+encodeURIComponent($('#adaptor-bas').value)+'&bit='+encodeURIComponent($('#adaptor-bit').value)).then(()=>{
     $('#adaptor-esik-sonuc').textContent='Kaydedildi ✓';
   }).catch(()=>{ $('#adaptor-esik-sonuc').textContent='Hata oluştu'; });
 }
