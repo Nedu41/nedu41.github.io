@@ -1616,8 +1616,7 @@ function renderUI(d){
   const yakKpi=$('#kpi-yedek-aku'); if(yakKpi){ yakKpi.textContent = yakOk ? (yak.volt||0).toFixed(1)+' V' : '--'; yakKpi.classList.toggle('danger', !!(yakOk && yak.durum==='zayif')); }
   const yakDurum=$('#yedek-aku-durum');
   if(yakDurum){
-    const etiket = {dolu:'✅ Dolu/boşta (devrede değil)', devrede:'🔋 Devrede', zayif:'⚠️ Zayıf - şarj/değişim gerekir', bilinmiyor:'-'};
-    yakDurum.textContent = yakOk ? (etiket[yak.durum]||yak.durum||'-') : 'Bağlantı yok';
+    yakDurum.textContent = !yakOk ? 'Bağlantı yok' : yak.durum==='zayif' ? '⚠️ Zayıf' : (d.ana_guc&&d.ana_guc.adaptor_bagli) ? '🔌 Şarjda' : '🔋 Aküden';
     yakDurum.style.color = (yakOk && yak.durum==='zayif') ? 'var(--danger)' : '';
   }
   // Ana Guc (ADS1115) - 3 kademeli bildirim + Acil Durum Lambasi
