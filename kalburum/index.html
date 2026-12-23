@@ -1366,7 +1366,7 @@ function renderUI(d){
     else if(d.wifi_ssid){ wt.textContent='WiFi: '+d.wifi_ssid+' (bağlanamadı, AP: '+(d.ap_ip||'-')+')'; }
     else { wt.textContent='WiFi: tanımsız, AP: '+(d.ap_ip||'-'); }
   }
-  const nt=$('#net-topbar'); if(nt && d.net_ay_bayt!=null) nt.textContent='İnternet (paket dönemi): '+(d.net_ay_bayt<1048576?(d.net_ay_bayt/1024).toFixed(0)+' KB':(d.net_ay_bayt/1048576).toFixed(1)+' MB')+' / 5 GB';
+  const nt=$('#net-topbar'); if(nt && d.net_ay_bayt!=null && !(window._kotaTel && Date.now()-window._kotaTel.ms<7200000)) nt.textContent='İnternet (paket dönemi): '+(d.net_ay_bayt<1048576?(d.net_ay_bayt/1024).toFixed(0)+' KB':(d.net_ay_bayt/1048576).toFixed(1)+' MB')+' / 5 GB';
   const bt=$('#build-topbar'); if(bt && d.build_date) bt.textContent=(d.firmware_version?'v'+d.firmware_version+' • ':'')+'Son güncelleme: '+d.build_date;
   const wdk=$('#wifi-durum-kutu');
   if(wdk){
@@ -1773,13 +1773,14 @@ function uzakBaglan(){
   mqttYukle().then(()=>{
     if(!uzakMod) return;
     _mq=mqtt.connect(UZAK_URL,{username:u,password:p,clientId:'web-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:10000});
-    _mq.on('connect',()=>{ _mq.subscribe(['kalburum/durum','kalburum/online','kalburum/yanit/+']); uzakKalp(); uzakEtiket();
+    _mq.on('connect',()=>{ _mq.subscribe(['kalburum/durum','kalburum/online','kalburum/yanit/+','kalburum/kamera/kota']); uzakKalp(); uzakEtiket();
       // sayfa acilisindaki ayar okumalari uzak mod baglanmadan gitmis (404) olur: baglaninca bir kez tekrarla
       if(!window._uzakAyarIlk){ window._uzakAyarIlk=true; try{ szAyarlarYukle(); konteynerSirenAyarYukle(); wifiGecmisYukle(); }catch(e){} }
       setTimeout(kamHrkSor,1500); });
     _mq.on('message',(t,m)=>{
       const s=m.toString();
       if(t.startsWith('kalburum/kamera/foto/')){ kamFotoGeldi(t.slice(21),s); return; }
+      if(t==='kalburum/kamera/kota'){ try{ const k=JSON.parse(s); window._kotaTel={ms:Date.now()}; const nt=$('#net-topbar'); if(nt) nt.textContent='Fatura dönemi: '+k.gb.toFixed(2)+' / '+k.lim+' GB'; }catch(e){} return; }
       if(t.startsWith('kalburum/yanit/')){ const f=_uzakBekleyen[t.slice(15)]; if(f){ delete _uzakBekleyen[t.slice(15)]; let d=null; try{d=JSON.parse(s);}catch(e){} f(d||{basarili:false,mesaj:s}); } return; }
       if(t==='kalburum/online'){ _uzakOnline=(s==='1'); uzakEtiket(); return; }
       _uzakSonVeri=Date.now();
@@ -1967,7 +1968,7 @@ function kamFoto(){
 }
 function kamKota(){
   const kk=kamAnahtar(); if(!kk) return;
-  let gun=prompt('Kota dönem başlangıç günü (1-28), boş = yalnız göster',lsAl('kotaGun')||'1');
+  let gun=prompt('Kota dönem başlangıç günü (1-28), boş = yalnız göster',lsAl('kotaGun')||'27');
   let gb=gun?prompt('Aylık limit (GB)',lsAl('kotaGb')||'5'):null;
   const g=parseInt(gun,10), l=parseFloat(String(gb).replace(',','.'));
   const kam=(g>=1&&g<=28&&l>=0.5)?('kota:'+g+':'+l):'kota:0:0';
