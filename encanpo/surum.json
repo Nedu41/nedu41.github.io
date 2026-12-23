@@ -1,7 +1,7 @@
 {
-  "versionCode": 40,
-  "versionName": "1.39",
+  "versionCode": 41,
+  "versionName": "1.40",
   "apk": "encanpo.apk",
-  "sha256": "ed5fea0105f474a87e899304a3a65515b1ba9020556470d1bec099d66cbf0e2c",
-  "notlar": "Tailscale yalnız gerekince açılır (evde değilken ev cihazı projesi, canlı kamera), işi bitince kapanır."
+  "sha256": "4216e962adba42d517205737007e4a7b0f3c4826d666da52d1039d6ee121ea2c",
+  "notlar": "LED pano aktarıcı (Mi Box / TCL): bahçe verisini buluttan alıp panoya iletir, aynı anda tek cihaz çalışır."
 }
