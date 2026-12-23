@@ -1,7 +1,7 @@
 {
-  "versionCode": 23,
-  "versionName": "1.22",
+  "versionCode": 38,
+  "versionName": "1.37",
   "apk": "encanpo.apk",
-  "sha256": "242bfd6453eec1df3a8e92998310a18bf28c9b63be1b810e3cb3d8339e58d6a7",
-  "notlar": "Araçlarım: bakım, masraf, arıza, belge; OBD2 testi (ELM327 WiFi ağ arama, Bluetooth, BLE)."
+  "sha256": "d735d0566025a51f9cc4b8b2e8f4fa2db979a4d123ea85da192a84456a534a4f",
+  "notlar": "Bahçe kamerası: hareket algılama, foto/video Telegram'a ve telefona; canlı yayında Işık; Yayınla (TV); Tailscale yalnız encanPO açıkken (isteğe bağlı)."
 }
