@@ -1768,7 +1768,9 @@ function uzakBaglan(){
   mqttYukle().then(()=>{
     if(!uzakMod) return;
     _mq=mqtt.connect(UZAK_URL,{username:u,password:p,clientId:'web-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:10000});
-    _mq.on('connect',()=>{ _mq.subscribe(['kalburum/durum','kalburum/online','kalburum/yanit/+']); uzakKalp(); uzakEtiket(); });
+    _mq.on('connect',()=>{ _mq.subscribe(['kalburum/durum','kalburum/online','kalburum/yanit/+']); uzakKalp(); uzakEtiket();
+      // sayfa acilisindaki ayar okumalari uzak mod baglanmadan gitmis (404) olur: baglaninca bir kez tekrarla
+      if(!window._uzakAyarIlk){ window._uzakAyarIlk=true; try{ szAyarlarYukle(); konteynerSirenAyarYukle(); wifiGecmisYukle(); }catch(e){} } });
     _mq.on('message',(t,m)=>{
       const s=m.toString();
       if(t.startsWith('kalburum/kamera/foto/')){ kamFotoGeldi(t.slice(21),s); return; }
