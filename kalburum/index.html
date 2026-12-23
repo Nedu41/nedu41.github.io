@@ -731,6 +731,7 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
       <div class="row">
         <button class="btn btn-primary" onclick="rs485Test()">RS485 Test Et</button>
         <button class="btn" onclick="rs485Tani()">RS485 Sayaçları</button>
+        <button class="btn btn-warn" onclick="rs485Tam()">RS485 Tam Test</button>
       </div>
       <div id="rs485-test-sonuc" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       <p style="font-size:12px;color:var(--muted);margin:12px 0 6px;">Tüm Konteyner ayarları (sensör hassasiyeti, siren zamanlama, batarya/adaptör eşikleri vb) tek dosyada yedeklenir - hem cihazın kendi hafızasına hem bilgisayarına.</p>
@@ -2838,6 +2839,18 @@ function sudepoRestart(){
 function restartSistem(){
   if(confirm('Yeniden başlatılsın mı?'))
     api('/api/restart').then(()=>{$('#wifi-sonuc').textContent='Yeniden başlatılıyor...';}).catch(()=>{});
+}
+function rs485Tam(){
+  const el=$('#rs485-test-sonuc');
+  if(!confirm('RS485 tam test: Kalburum ~8 sn RS485 hattını dinler/dener, bu sürede Sudepo verisi yenilenmez. Başlatılsın mı?')) return;
+  el.textContent='Test başlatılıyor...';
+  api('/api/rs485_tam?basla=1').then(()=>{
+    el.textContent='Test çalışıyor (~10 sn)...';
+    setTimeout(()=>{ api('/api/rs485_tam').then(d=>{
+      if(!d||d.rapor===undefined){ el.textContent='Okunamadı: '+((d&&d.mesaj)||'cevap yok'); return; }
+      el.textContent=(d.calisiyor?'(hâlâ çalışıyor, tekrar oku) ':'')+d.rapor;
+    }).catch(()=>{el.textContent='Hata';}); },10000);
+  }).catch(()=>{el.textContent='Hata: başlatılamadı';});
 }
 function rs485Tani(){
   const el=$('#rs485-test-sonuc');
