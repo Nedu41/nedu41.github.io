@@ -319,6 +319,7 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
           <button class="btn" style="min-width:0" id="kam-kota" onclick="kamKota()">Kota</button>
           <button class="btn" style="min-width:0" id="kam-hrk" onclick="kamHrk('t')">Hareket: ?</button>
           <button class="btn" style="min-width:0" onclick="kamPil()">Telefon</button>
+          <button class="btn" style="min-width:0;display:none" id="kam-yayin" onclick="EncanCast.yayinla()">Yayınla</button>
         </div>
         <img id="kam-img" alt="" style="display:none;width:100%;max-height:70vh;object-fit:contain;margin-top:8px;border-radius:8px;background:#000">
         <div id="kam-durum" style="font-size:12px;color:var(--muted);margin-top:6px;white-space:pre-line"></div>
@@ -1998,6 +1999,7 @@ function kamPil(){
   });
 }
 let _kamHrk=null;
+document.addEventListener('DOMContentLoaded',()=>{ if(window.EncanCast){ const y=document.getElementById('kam-yayin'); if(y) y.style.display=''; } });
 function kamHrkEtiket(){ const hb=$('#kam-hrk'); if(!hb) return; hb.textContent='Hareket: '+(_kamHrk===null?'?':(_kamHrk?'Açık':'Kapalı')); hb.classList.toggle('btn-on',_kamHrk===true); }
 function kamHrkSor(){   // sayfa acilinca durumu sessizce oku (anahtar kayitliysa)
   if(!lsAl('kontrolAnahtari')) return;
