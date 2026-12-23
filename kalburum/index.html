@@ -2845,7 +2845,7 @@ function rs485Tani(){
   api('/api/rs485_tani').then(d=>{
     if(!d||d.ok===undefined){ el.textContent='Okunamadı: '+((d&&d.mesaj)||'cevap yok'); return; }
     const sa=n=>Math.floor(n/3600)+' sa '+Math.floor(n%3600/60)+' dk';
-    el.textContent='Çalışma '+sa(d.calisma_sn)+' · başarılı '+d.ok+' · cevapsız '+d.yok+' · kopma '+d.kopma+' · en uzun '+d.en_uzun_sn+' sn'+(d.sessiz!==undefined?' · tam sessiz '+d.sessiz+' · yarım satır '+d.kismi+' ('+d.kismi_bayt+' bayt) · boşta gelen bayt '+d.bos_bayt+' · kırpılan gürültü '+(d.onek_bayt||0):'')+(d.simdi_kopuk?' · ŞİMDİ KOPUK':'')
+    el.textContent='Çalışma '+sa(d.calisma_sn)+' · başarılı '+d.ok+' · cevapsız '+d.yok+' · kopma '+d.kopma+' · en uzun '+d.en_uzun_sn+' sn'+(d.sessiz!==undefined?' · tam sessiz '+d.sessiz+' · yarım satır '+d.kismi+' ('+d.kismi_bayt+' bayt) · boşta gelen bayt '+d.bos_bayt+' · kırpılan gürültü '+(d.onek_bayt||0)+(d.ham?' · ham: '+d.ham:''):'')+(d.simdi_kopuk?' · ŞİMDİ KOPUK':'')
       +(d.son&&d.son.length?' · son kopmalar (çalışmanın kaçıncı dk\'sı/süre sn): '+d.son.map(e=>Math.round(e[0]/60)+'. dk/'+e[1]+' sn').join(', '):'');
   }).catch(()=>{el.textContent='Hata: istek başarısız';});
 }
