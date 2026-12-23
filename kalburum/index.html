@@ -2029,7 +2029,7 @@ function kamCanli(){
   const url=adr+'/canli?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'canli|'+_kamSec+'|'+ts);
   if(location.protocol==='https:'){  // tarayici https sayfada http goruntuyu gommeyi engeller: tam sayfa ac
     _kamCanliZm=null; $('#kam-canli').classList.remove('btn-on');
-    const e=$('#kam-durum'); if(e) e.innerHTML='<a href="'+url+'" target="_blank" style="color:#00bcd4;font-size:15px">Canlı yayını aç →</a>';
+    const e=$('#kam-durum'); if(e) e.innerHTML='<a href="'+url.replace('/canli?','/izle?')+'" target="_blank" style="color:#00bcd4;font-size:15px">Canlı yayını aç (ışık düğmeli) →</a>';
     return;
   }
   const i=$('#kam-img');
