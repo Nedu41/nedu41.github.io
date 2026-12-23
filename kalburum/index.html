@@ -2093,7 +2093,8 @@ function kamCanli(){
   kamSurekliDur();
   kamDurum('Canlı bağlanıyor…'); $('#kam-canli').classList.add('btn-on');
   _kamCanliZm=-1;
-  kamAdres().then(adr=>{
+  let gec=0; if(window.EncanTS){ try{ EncanTS.ac(); gec=3500; }catch(e){} }   // encanPO: Tailscale yalniz simdi acilir
+  new Promise(r=>setTimeout(r,gec)).then(()=>kamAdres()).then(adr=>{
   if(_kamCanliZm!==-1) return;  // bu arada durduruldu
   const ts=Math.floor(Date.now()/1000);
   const url=adr+'/canli?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'canli|'+_kamSec+'|'+ts);
@@ -2110,6 +2111,7 @@ function kamCanli(){
   });
 }
 function kamCanliDur(){
+  if(window.EncanTS){ try{ EncanTS.kapat(); }catch(e){} }
   if(_kamCanliZm>0) clearTimeout(_kamCanliZm); _kamCanliZm=null;
   const i=$('#kam-img'); if(i&&i.src.indexOf('/canli?')>0){ i.onerror=null; i.onload=null; i.removeAttribute('src'); i.style.display='none'; kamDurum(''); }
   const b=$('#kam-canli'); if(b) b.classList.remove('btn-on');
