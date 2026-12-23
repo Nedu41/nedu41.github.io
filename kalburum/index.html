@@ -1749,14 +1749,31 @@ function mqttYukle(){
   });
 }
 // Yalniz sayfa ekrandayken: arka planda unutulan sekme Kalburum'u surekli canli yayinda (5 sn) tutup bahce kotasini yemesin.
-function uzakKalp(){ if(_mq&&_mq.connected&&document.visibilityState==='visible') _mq.publish('kalburum/izleyici','1'); }
+// Unutulan sayfa veri yemesin: 5 dk hic dokunulmazsa canli guncelleme durur, banner cikar (dokununca/Devam ile surer).
+let _sonEtkinlik=Date.now(); const BOSTA_MS=5*60*1000;
+function uzakBosta(){ return Date.now()-_sonEtkinlik>BOSTA_MS; }
+function uzakKalp(){ if(_mq&&_mq.connected&&document.visibilityState==='visible'&&!uzakBosta()) _mq.publish('kalburum/izleyici','1'); uzakBanner(); }
+function uzakBanner(){
+  let b=document.getElementById('bosta-banner');
+  const goster=uzakMod&&uzakBosta()&&document.visibilityState==='visible';
+  if(!goster){ if(b) b.style.display='none'; return; }
+  if(!b){ b=document.createElement('div'); b.id='bosta-banner';
+    b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;background:#7a5c00;color:#fff;padding:10px 14px;font-size:14px;text-align:center';
+    b.innerHTML='Canlı güncelleme durdu (5 dk boşta, veri tasarrufu). <button onclick="uzakDevam()" style="margin-left:10px;padding:4px 14px;font-size:14px">Devam</button>';
+    document.body.appendChild(b); }
+  b.style.display='block';
+}
+function uzakDevam(){ _sonEtkinlik=Date.now(); uzakKalp(); }
+['mousemove','keydown','touchstart','click','wheel'].forEach(e=>document.addEventListener(e,()=>{
+  const ayrildi=uzakBosta(); _sonEtkinlik=Date.now(); if(ayrildi) uzakKalp();
+},{passive:true}));
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') uzakKalp(); });
 function uzakEtiket(){
   if(!uzakMod) return;
   if(!_mq||!_mq.connected){uzakDurumYaz('Uzak: bağlantı yok · olası: bu cihazda internet yok');return;}
   const yas=_uzakSonVeri?Math.round((Date.now()-_uzakSonVeri)/1000):null;
   if(_uzakOnline===false){uzakDurumYaz('Uzak: Kalburum çevrimdışı'+(yas!=null?' (son veri '+Math.round(yas/60)+' dk önce)':'')+' · olası: elektrik yok, KalPot hotspot kapalı, mobil veri kapalı ya da kota bitti');return;}
-  uzakDurumYaz(yas!=null?('Uzak: son veri '+yas+' sn önce'):'Uzak: veri bekleniyor');
+  uzakDurumYaz((yas!=null?('Uzak: son veri '+yas+' sn önce'):'Uzak: veri bekleniyor')+(window._uzakYavas?' · tasarruf modu: 30 sn\'de bir güncellenir (yenileyince 10 dk hızlı)':''));
 }
 setInterval(uzakEtiket,5000);
 function uzakBaglan(){
@@ -1787,6 +1804,7 @@ function uzakBaglan(){
       _uzakSonVeri=Date.now();
       let d=null; try{ d=JSON.parse(s); }catch(e){}
       if(d && d.wifi_baglibi && d.wifi_ip) _uzakSonIp=d.wifi_ip;
+      if(d && d.uzak_yavas!==undefined) window._uzakYavas=!!d.uzak_yavas;
       if(d && !herhangiBirAlanaYaziliyorMu()){ try{renderUI(d);}catch(e){} }
       uzakEtiket();
     });
@@ -1796,7 +1814,7 @@ function uzakBaglan(){
       if(/auth|Not authorized|Bad user/i.test(m)){ lsYaz('uzakSifre',''); uzakKes(); }
     });
     _mq.on('close',uzakEtiket);
-    _mqKalp=setInterval(uzakKalp,20000);
+    _mqKalp=setInterval(()=>{ uzakKalp(); uzakEtiket(); },20000);
   }).catch(()=>uzakDurumYaz('Uzak: MQTT kütüphanesi yüklenemedi (internet yok?)'));
 }
 function uzakKes(){
