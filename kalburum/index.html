@@ -562,6 +562,7 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
         <label><input type="checkbox" id="kz_swanEtkin" onchange="konteynerSensorAktifKaydet()"> Swan PIR Aktif</label>
         <label><input type="checkbox" id="kz_dumanEtkin" onchange="konteynerSensorAktifKaydet()"> Duman Sensörü Aktif</label>
         <label><input type="checkbox" id="kz_gazEtkin" onchange="konteynerSensorAktifKaydet()"> Gaz (MQ6) Alarmı Aktif</label>
+        <label><input type="checkbox" id="kz_bkapiEtkin" onchange="konteynerSensorAktifKaydet()"> Bahçe Kapısı Aktif</label>
       </div>
       <p style="font-size:11px;color:var(--muted);margin-top:4px">Henüz kablolanmamış/arızalı bir sensörü buradan pasif yapabilirsiniz - pasifken hâlâ yukarıdaki "Canlı Durum"da ham değeri görünür ama alarma/banner'a hiç katkı yapmaz.</p>
 
@@ -1428,6 +1429,7 @@ function renderUI(d){
   const kzsue=$('#kz_swanEtkin'); if(kzsue && document.activeElement!==kzsue) kzsue.checked = kz.swan_en!==false;
   const kzale=$('#kz_dumanEtkin'); if(kzale && document.activeElement!==kzale) kzale.checked = kz.duman_en!==false;
   const kzge=$('#kz_gazEtkin'); if(kzge && document.activeElement!==kzge) kzge.checked = kz.gaz_en!==false;
+  const kzbk=$('#kz_bkapiEtkin'); if(kzbk && document.activeElement!==kzbk) kzbk.checked = kz.bkapi_en===true;
   const kzges=$('#kz_gazEsik'); if(kzges && !kzges.matches(':focus') && !yakinKorumali('kz_gazEsik') && kz.gaz_esik!=null) kzges.value=kz.gaz_esik;
   const kzdes=$('#kz_dumanEsik'); if(kzdes && !kzdes.matches(':focus') && !yakinKorumali('kz_dumanEsik') && kz.duman_esik!=null) kzdes.value=kz.duman_esik;
   const kzpt=$('#kz_pirTutma'); if(kzpt && !kzpt.matches(':focus') && !yakinKorumali('kz_pirTutma') && kz.pir_tutma!=null) kzpt.value=kz.pir_tutma;
@@ -2419,7 +2421,8 @@ function konteynerSensorAktifKaydet(){
   const swan = $('#kz_swanEtkin').checked?1:0;
   const duman = $('#kz_dumanEtkin').checked?1:0;
   const gaz = $('#kz_gazEtkin').checked?1:0;
-  api('/api/konteyner/sensor_aktif?pir='+pir+'&kapi='+kapi+'&swan='+swan+'&duman='+duman+'&gaz='+gaz).then(()=>{
+  const bkapi = $('#kz_bkapiEtkin').checked?1:0;
+  api('/api/konteyner/sensor_aktif?pir='+pir+'&kapi='+kapi+'&swan='+swan+'&duman='+duman+'&gaz='+gaz+'&bkapi='+bkapi).then(()=>{
     $('#kz-sonuc').textContent='Kaydedildi ✓';
   }).catch(()=>{ $('#kz-sonuc').textContent='Hata oluştu'; });
 }
