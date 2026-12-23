@@ -318,9 +318,10 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
           <button class="btn" style="min-width:0" id="kam-isik" onclick="kamIsik()">Işık</button>
           <button class="btn" style="min-width:0" id="kam-kota" onclick="kamKota()">Kota</button>
           <button class="btn" style="min-width:0" id="kam-hrk" onclick="kamHrk('t')">Hareket: ?</button>
+          <button class="btn" style="min-width:0" onclick="kamPil()">Telefon</button>
         </div>
         <img id="kam-img" alt="" style="display:none;width:100%;max-height:70vh;object-fit:contain;margin-top:8px;border-radius:8px;background:#000">
-        <div id="kam-durum" style="font-size:12px;color:var(--muted);margin-top:6px"></div>
+        <div id="kam-durum" style="font-size:12px;color:var(--muted);margin-top:6px;white-space:pre-line"></div>
       </div>
     </div>
   </div>
@@ -1977,6 +1978,19 @@ function kamKota(){
   const konu='kalburum/kamera/foto/'+id;
   mq.subscribe(konu);
   _kamBekleyen[id]={kk,mq,kota:1,zm:setTimeout(()=>{ delete _kamBekleyen[id]; mq.unsubscribe(konu); kamDurum('Kota: cevap yok'); },25000)};
+  mq.publish('kalburum/kamera/istek',JSON.stringify({id,kam,ts,sig:hmacHex(kk,id+'|'+kam+'|'+ts)}));
+  });
+}
+function kamPil(){
+  const kk=kamAnahtar(); if(!kk) return;
+  kamDurum("Telefon durumu soruluyor…");
+  kamMq().then(mq=>{
+  if(!mq){ kamDurum('Bulut bağlantısı yok'); return; }
+  const ts=Math.floor(Date.now()/1000), kam='pil:d';
+  const id=Math.random().toString(16).slice(2,10)+(Date.now()%16777216).toString(16);
+  const konu='kalburum/kamera/foto/'+id;
+  mq.subscribe(konu);
+  _kamBekleyen[id]={kk,mq,kota:1,zm:setTimeout(()=>{ delete _kamBekleyen[id]; mq.unsubscribe(konu); kamDurum("Telefon: cevap yok"); },25000)};
   mq.publish('kalburum/kamera/istek',JSON.stringify({id,kam,ts,sig:hmacHex(kk,id+'|'+kam+'|'+ts)}));
   });
 }
