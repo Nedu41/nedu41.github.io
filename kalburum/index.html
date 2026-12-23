@@ -730,6 +730,7 @@ details.card:not(.zone-sudepo):not(.zone-konteyner):nth-of-type(12){border-left:
       <p style="font-size:12px;color:var(--muted);margin:12px 0 6px;">RS485 hattına (Sudepo/ESP8266) tek seferlik GET_STATUS gönderip cevap gelip gelmediğini kontrol eder - "MAX485 kopuk mu" şüphesinde önce burayı dene.</p>
       <div class="row">
         <button class="btn btn-primary" onclick="rs485Test()">RS485 Test Et</button>
+        <button class="btn" onclick="rs485Tani()">RS485 Sayaçları</button>
       </div>
       <div id="rs485-test-sonuc" style="margin-top:8px;font-size:12px;color:var(--muted)"></div>
       <p style="font-size:12px;color:var(--muted);margin:12px 0 6px;">Tüm Konteyner ayarları (sensör hassasiyeti, siren zamanlama, batarya/adaptör eşikleri vb) tek dosyada yedeklenir - hem cihazın kendi hafızasına hem bilgisayarına.</p>
@@ -2835,6 +2836,16 @@ function sudepoRestart(){
 function restartSistem(){
   if(confirm('Yeniden başlatılsın mı?'))
     api('/api/restart').then(()=>{$('#wifi-sonuc').textContent='Yeniden başlatılıyor...';}).catch(()=>{});
+}
+function rs485Tani(){
+  const el=$('#rs485-test-sonuc');
+  el.textContent='Okunuyor...';
+  api('/api/rs485_tani').then(d=>{
+    if(!d||d.ok===undefined){ el.textContent='Okunamadı: '+((d&&d.mesaj)||'cevap yok'); return; }
+    const sa=n=>Math.floor(n/3600)+' sa '+Math.floor(n%3600/60)+' dk';
+    el.textContent='Çalışma '+sa(d.calisma_sn)+' · başarılı '+d.ok+' · cevapsız '+d.yok+' · kopma '+d.kopma+' · en uzun '+d.en_uzun_sn+' sn'+(d.simdi_kopuk?' · ŞİMDİ KOPUK':'')
+      +(d.son&&d.son.length?' · son kopmalar (çalışmanın kaçıncı dk\'sı/süre sn): '+d.son.map(e=>Math.round(e[0]/60)+'. dk/'+e[1]+' sn').join(', '):'');
+  }).catch(()=>{el.textContent='Hata: istek başarısız';});
 }
 function rs485Test(){
   const el=$('#rs485-test-sonuc');
