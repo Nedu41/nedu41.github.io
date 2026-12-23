@@ -1,7 +1,7 @@
 {
-  "versionCode": 38,
-  "versionName": "1.37",
+  "versionCode": 39,
+  "versionName": "1.38",
   "apk": "encanpo.apk",
-  "sha256": "d735d0566025a51f9cc4b8b2e8f4fa2db979a4d123ea85da192a84456a534a4f",
-  "notlar": "Bahçe kamerası: hareket algılama, foto/video Telegram'a ve telefona; canlı yayında Işık; Yayınla (TV); Tailscale yalnız encanPO açıkken (isteğe bağlı)."
+  "sha256": "0d27565451db53ad14a6271bc76dcaa7fb768c179bc3635e7f43f027e83bf47b",
+  "notlar": "Tailscale otomatik: uygulamadan çıkınca hemen kesiliyor."
 }
