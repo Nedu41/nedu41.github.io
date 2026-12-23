@@ -1,7 +1,7 @@
 {
-  "versionCode": 39,
-  "versionName": "1.38",
+  "versionCode": 40,
+  "versionName": "1.39",
   "apk": "encanpo.apk",
-  "sha256": "0d27565451db53ad14a6271bc76dcaa7fb768c179bc3635e7f43f027e83bf47b",
-  "notlar": "Tailscale otomatik: uygulamadan çıkınca hemen kesiliyor."
+  "sha256": "ed5fea0105f474a87e899304a3a65515b1ba9020556470d1bec099d66cbf0e2c",
+  "notlar": "Tailscale yalnız gerekince açılır (evde değilken ev cihazı projesi, canlı kamera), işi bitince kapanır."
 }
