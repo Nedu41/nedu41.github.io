@@ -1366,7 +1366,7 @@ function renderUI(d){
     else if(d.wifi_ssid){ wt.textContent='WiFi: '+d.wifi_ssid+' (bağlanamadı, AP: '+(d.ap_ip||'-')+')'; }
     else { wt.textContent='WiFi: tanımsız, AP: '+(d.ap_ip||'-'); }
   }
-  const nt=$('#net-topbar'); if(nt && d.net_ay_bayt!=null && !(window._kotaTel && Date.now()-window._kotaTel.ms<7200000)) nt.textContent='İnternet (paket dönemi): '+(d.net_ay_bayt<1048576?(d.net_ay_bayt/1024).toFixed(0)+' KB':(d.net_ay_bayt/1048576).toFixed(1)+' MB')+' / 5 GB';
+  const nt=$('#net-topbar'); if(nt && d.net_ay_bayt!=null && !(window._kotaTel && Date.now()-window._kotaTel.ms<7200000)) nt.textContent='İnternet (paket dönemi): '+(d.net_ay_bayt<1048576?(d.net_ay_bayt/1024).toFixed(0)+' KB':(d.net_ay_bayt/1048576).toFixed(1)+' MB')+' / 2 GB';
   const bt=$('#build-topbar'); if(bt && d.build_date) bt.textContent=(d.firmware_version?'v'+d.firmware_version+' • ':'')+'Son güncelleme: '+d.build_date;
   const wdk=$('#wifi-durum-kutu');
   if(wdk){
@@ -1720,9 +1720,9 @@ function internetYukle(){
   api('/api/internet').then(d=>{
     if(!d.turler){$('#internet-sayac').textContent='Okunamadı';return;}
     const kb=b=>b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB';
-    let tb=0,ta=0,h='<table><tr><th>Tür</th><th>Bugün</th><th>Paket dönemi (27si 15:59dan)</th></tr>';
+    let tb=0,ta=0,h='<table><tr><th>Tür</th><th>Bugün</th><th>Paket dönemi (her ayın 10. gününden)</th></tr>';
     d.turler.forEach(t=>{tb+=t.bb;ta+=t.ab;h+='<tr><td>'+t.ad+'</td><td>'+t.bi+' istek · '+kb(t.bb)+'</td><td>'+t.ai+' istek · '+kb(t.ab)+'</td></tr>';});
-    h+='<tr><td><b>Toplam</b></td><td><b>'+kb(tb)+'</b></td><td><b>'+kb(ta)+'</b> / 5 GB</td></tr></table>';
+    h+='<tr><td><b>Toplam</b></td><td><b>'+kb(tb)+'</b></td><td><b>'+kb(ta)+'</b> / 2 GB</td></tr></table>';
     $('#internet-sayac').innerHTML=h;
   });
 }
@@ -1968,8 +1968,8 @@ function kamFoto(){
 }
 function kamKota(){
   const kk=kamAnahtar(); if(!kk) return;
-  let gun=prompt('Kota dönem başlangıç günü (1-28), boş = yalnız göster',lsAl('kotaGun')||'27');
-  let gb=gun?prompt('Aylık limit (GB)',lsAl('kotaGb')||'5'):null;
+  let gun=prompt('Kota dönem başlangıç günü (1-28), boş = yalnız göster',lsAl('kotaGun')||'10');
+  let gb=gun?prompt('Aylık limit (GB)',lsAl('kotaGb')||'2'):null;
   const g=parseInt(gun,10), l=parseFloat(String(gb).replace(',','.'));
   const kam=(g>=1&&g<=28&&l>=0.5)?('kota:'+g+':'+l):'kota:0:0';
   if(kam!=='kota:0:0'){ lsYaz('kotaGun',String(g)); lsYaz('kotaGb',String(l)); }
