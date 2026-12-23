@@ -1,7 +1,7 @@
 {
-  "versionCode": 41,
-  "versionName": "1.40",
+  "versionCode": 42,
+  "versionName": "1.41",
   "apk": "encanpo.apk",
-  "sha256": "4216e962adba42d517205737007e4a7b0f3c4826d666da52d1039d6ee121ea2c",
-  "notlar": "LED pano aktarıcı (Mi Box / TCL): bahçe verisini buluttan alıp panoya iletir, aynı anda tek cihaz çalışır."
+  "sha256": "f86bd8ccc64bbd10f962fb4dd67e9ba4b2532dce105b68cb52367bd224b59793",
+  "notlar": "LED pano aktarıcı: .local adı çözülmeyen TV kutularında kayıtlı IP ile çalışır."
 }
