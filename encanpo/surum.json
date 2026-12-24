@@ -1,7 +1,7 @@
 {
-  "versionCode": 43,
-  "versionName": "1.42",
+  "versionCode": 44,
+  "versionName": "1.43",
   "apk": "encanpo.apk",
-  "sha256": "ad3f276f375356ff0590b04c77051d108dc00b425f47418d514759be08ffb4d3",
-  "notlar": "Bahçe kamerası canlı ekranında TV düğmesi: yayın evdeki açık TV'de tam ekran açılır."
+  "sha256": "87e32e74eef5aa8f5449380ec18603bc48fcf1f4f6ac510eccc532721ea722f4",
+  "notlar": "TV'de bahçe kamerası canlı izlenir: Kalburum kamera kartında Canlı tam ekran açılır, Işık düğmeli; Geri tuşu kapatır."
 }
