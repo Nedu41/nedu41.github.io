@@ -1921,6 +1921,7 @@ const KAMERA_TS='100.77.210.19';
 let _kamSec='arka',_kamGw='',_kamSurekliBitis=0,_kamZm=null,_kamBekleyen={},_kamUrl=null,_kamCanliZm=null,_kamMq=null,_kamWifi=false;
 function kamDurum(t){const e=$('#kam-durum');if(e)e.textContent=t;}
 function kamAnahtar(){
+  const ka=lsAl('kameraAnahtari'); if(ka) return ka;   // TV: encanPO yalniz kamera anahtarini verir (ana anahtar TV'de yok)
   let k=lsAl('kontrolAnahtari');
   if(!k){ k=prompt('Uzak kontrol anahtarı (bir kez sorulur)'); if(!k) return null; lsYaz('kontrolAnahtari',k); }
   return hmacHex(k,'kamera');
@@ -2096,6 +2097,9 @@ function kamCanli(){
   if(_kamCanliZm!==-1) return;  // bu arada durduruldu
   const ts=Math.floor(Date.now()/1000);
   const url=adr+'/canli?kam='+_kamSec+'&ts='+ts+'&t='+hmacHex(kk,'canli|'+_kamSec+'|'+ts);
+  if(window.EncanTV&&EncanTV.kamera&&EncanTV.kamera(url.replace('/canli?','/izle?'))){  // TV encanPO: tam ekran, Isik dugmeli
+    _kamCanliZm=null; $('#kam-canli').classList.remove('btn-on'); kamDurum(''); return;
+  }
   if(location.protocol==='https:'){  // tarayici https sayfada http goruntuyu gommeyi engeller: tam sayfa ac
     _kamCanliZm=null; $('#kam-canli').classList.remove('btn-on');
     const e=$('#kam-durum'); if(e) e.innerHTML='<a href="'+url.replace('/canli?','/izle?')+'" target="_blank" style="color:#00bcd4;font-size:15px">Canlı yayını aç (ışık düğmeli) →</a>';
