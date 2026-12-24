@@ -1881,12 +1881,15 @@ const UZAK_YOLLAR={'/api/lamba':0,'/api/acil-lamba':0,'/api/konteyner/lamba':0,'
   '/api/wifi/gecmis_sil':1,'/api/sudepo/ota/baslat':1,'/api/konteyner/sensor_aktif':1};
 // Listede olmayan /api yollari da uzaktan gider (ayarlar, okumalar); 1 = ayrica onay sorulur  // restart: restartSistem() zaten onay soruyor
 let _uzakBekleyen={};
+let _sonTik=0; ['click','keydown'].forEach(e=>document.addEventListener(e,()=>{_sonTik=Date.now();},{capture:true,passive:true}));
 function uzakKomut(p){
   const yol=p.split('?')[0];
   if(yol.indexOf('/api/')!==0) return Promise.resolve({basarili:false,mesaj:'Bu işlem uzaktan yapılamaz'});
   if(!_mq||!_mq.connected) return Promise.resolve({basarili:false,mesaj:'Uzak bağlantı yok'});
   if(UZAK_YOLLAR[yol] && !confirm('Uzaktan KRİTİK komut:\n'+p.replace('/api/','')+'\n\nGönderilsin mi?')) return Promise.resolve({basarili:false,mesaj:'İptal edildi'});
   let k=lsAl('kontrolAnahtari');
+  // TV (yalniz kamera anahtari): sayfa acilisindaki otomatik okumalar anahtar sormaz; yalniz elle basilan komutta sorulur
+  if(!k && lsAl('kameraAnahtari') && Date.now()-_sonTik>3000) return Promise.resolve({basarili:false,mesaj:'Bu cihazda yönetim kapalı'});
   if(!k){ k=prompt('Uzak kontrol anahtarı (bir kez sorulur)'); if(!k) return Promise.resolve({basarili:false,mesaj:'Anahtar girilmedi'}); lsYaz('kontrolAnahtari',k); }
   const id=Math.random().toString(16).slice(2,10)+(Date.now()%16777216).toString(16);
   const ts=Math.floor(Date.now()/1000);
