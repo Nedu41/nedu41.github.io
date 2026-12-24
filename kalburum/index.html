@@ -1738,7 +1738,7 @@ function lsAl(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsYaz(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 // TV encanPO: bulut girisi ve kamera anahtari kumandayla yazilmasin, uygulamadan alinir (ana kontrol anahtari TV'de yok)
 (function(){ if(!window.EncanTV||!EncanTV.giris) return; try{ const g=JSON.parse(EncanTV.giris()||'{}');
-  if(g.u&&g.p&&!lsAl('uzakKullanici')){ lsYaz('uzakKullanici',g.u); lsYaz('uzakSifre',g.p); }
+  if(g.u&&g.p){ lsYaz('uzakKullanici',g.u); lsYaz('uzakSifre',g.p); }   // elle yanlis girilmis olsa da uygulamadaki gecerli
   if(g.ka) lsYaz('kameraAnahtari',g.ka); }catch(e){} })();
 // Kurulum linki: adres#ak=ANAHTAR acilinca anahtar bu tarayiciya yazilir, adresten silinir
 try{const m=/[#&]ak=([^&]+)/.exec(location.hash);if(m){lsYaz('kontrolAnahtari',decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search);}}catch(e){}
