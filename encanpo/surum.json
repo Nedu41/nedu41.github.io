@@ -1,7 +1,7 @@
 {
-  "versionCode": 46,
-  "versionName": "1.45",
+  "versionCode": 47,
+  "versionName": "1.46",
   "apk": "encanpo.apk",
-  "sha256": "d21f11ec53048f9628d449496de2141b5c0fa07a2481ae653aa45d73643ee3c7",
-  "notlar": "Envanter kartı bilgisayardaki envanterin aynısını açıyor (dışarıda da); bilgisayar kapalıysa özet."
+  "sha256": "6857ae8e0f8ac1ab42f877f9fc020cb73ac1c6b2d0cbee48636ec0ae230eac14",
+  "notlar": "Faturamki kartı eklendi."
 }
