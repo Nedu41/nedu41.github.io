@@ -1,7 +1,7 @@
 {
-  "versionCode": 44,
-  "versionName": "1.43",
+  "versionCode": 45,
+  "versionName": "1.44",
   "apk": "encanpo.apk",
-  "sha256": "de718b761587b5f69cfe7c2cf5f69b08a6477f39bcaa60ec77f1930d7551af47",
-  "notlar": "TV'de bahçe kamerası canlı izlenir: Kalburum kamera kartında Canlı tam ekran açılır, Işık düğmeli; Geri tuşu kapatır."
+  "sha256": "8b0a5acd0f11e99a10368963be0c3da1138f1760cf8ad9e18bf30c5b054efd87",
+  "notlar": "Bahçe kamerası yalnız insan, hayvan ya da araç görünce bildiriyor. Kalburum açılınca Tailscale bağlanıyor (evde değilken)."
 }
